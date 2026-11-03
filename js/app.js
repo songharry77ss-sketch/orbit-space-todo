@@ -11,12 +11,14 @@ const App = {
     if (window.ORBIT_NATIVE === "ios") document.documentElement.classList.add("native-ios");
     Store.load(); this.day = U.today(); this.applyTheme(); Juice.init(); FocusScope.init(); ViewportState.init();
     document.querySelectorAll("[data-ico]").forEach(el => { el.outerHTML = ico(el.dataset.ico, el.closest(".fab") ? 28 : 20); });
-    Scene.init(); Panel.init(); Calendar.init(); QuickAdd.init(); Palette.init(); Views.init(); Focus.init(); GCal.init(); Native.init();
+    Scene.init(); Panel.init(); Calendar.init(); QuickAdd.init(); Palette.init(); Views.init(); Focus.init(); GCal.init(); Native.init(); Cloud.init(); CloudNudge.init();
     this.renderNav();
     const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
     on("#searchBtn", "click", () => Palette.open()); on("#sideSearch", "click", () => Palette.open());
     on("#settingsBtn", "click", () => Modal.settings()); on("#sideSettings", "click", () => Modal.settings());
     on("#sideAddPlanet", "click", () => Modal.planet(null));
+    const acct = () => { if (Cloud.user) Modal.settings(); else AuthUI.open(); };
+    on("#acctBtn", "click", acct); on("#sideAcct", "click", acct);
     on("#topBack", "click", () => Views.back());
     on("#fab", "click", () => QuickAdd.open());
     on("#composerScrim", "click", () => QuickAdd.close());

@@ -117,6 +117,7 @@ const Views = {
       const d = U.parseDate(ds), n = (by.get(ds) || []).length + GCal.eventsOn(ds).length, late = ds < today && (by.get(ds) || []).length;
       return `<button type="button" class="wday ${ds === today ? "today" : ""} ${ds === sel ? "sel" : ""} ${d.getDay() === 0 ? "sun" : d.getDay() === 6 ? "sat" : ""}" data-act="day" data-date="${ds}" aria-label="${U.fmtDate(ds)}${n ? `, ${n}개` : ""}" aria-pressed="${ds === sel}">${WEEKDAYS[d.getDay()]}<b>${d.getDate()}</b><i class="${late ? "late" : n ? "" : "no"}"></i></button>`;
     }).join("") + `<button type="button" class="nav-arrow" data-act="week" data-d="1" aria-label="다음 주">${ico("chevRight", 20)}</button></div>`;
+    h += CalNudge.card();
     const late = open.filter(t => t.due < today).sort(Store.sortTasks);
     if (late.length) h += this.sec("지난 일", late.length, "bad") + this.group(late);
     const end = U.addDays(today, 60), dates = new Set([...by.keys()].filter(d => d >= today && d <= end));
@@ -220,6 +221,8 @@ const Views = {
       case "week": { const n = +a.dataset.d; this.upWeek = U.addDays(this.upWeek || this.weekStart(this.upSel || today), 7 * n); this.upSel = this.upWeek < today && U.addDays(this.upWeek, 6) >= today ? today : this.upWeek < today ? U.addDays(this.upWeek, 6) : this.upWeek; this.renderUpcoming(); this.scrollToDay(this.upSel); return; }
       case "add-day": QuickAdd.openWith({ due: a.dataset.date }); return;
       case "nodue": this.openAll("nodue"); return;
+      case "cal-connect": GCal.connect(); return;
+      case "cal-nudge-x": Store.setSetting("calNudge", Date.now()); this.renderUpcoming(); return;
     }
     const ev = e.target.closest(".ev"); if (ev) { GCal.openEvent(ev.dataset.ev); return; }
     const pl = e.target.closest(".pl[data-pid]"); if (pl && !e.target.closest(".grip")) { this.openPlanet(pl.dataset.pid); return; }

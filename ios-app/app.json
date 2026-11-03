@@ -2,6 +2,7 @@
   "expo": {
     "name": "ORBIT",
     "slug": "orbit-space-todo",
+    "scheme": "orbit",
     "version": "1.0.1",
     "orientation": "default",
     "icon": "./assets/icon.png",

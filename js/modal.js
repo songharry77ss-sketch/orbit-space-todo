@@ -67,6 +67,7 @@ const Modal = {
     const theme = st.theme === "light" || st.theme === "dark" ? st.theme : "system", text = st.textSize === "l" ? "l" : "m";
     const sw = (id, on, label) => `<button type="button" class="switch ${on ? "on" : ""}" id="${id}" role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
     this.show(`<h3>설정</h3>
+      ${Cloud.configured() ? `<h4>계정</h4>${Cloud.settingsHtml()}` : ""}
       <h4>화면</h4>
       <div class="set-group">
         <div class="set-row"><span class="lbl">테마<small>기기 설정을 따르거나 하나로 고정해요</small></span><div class="seg" id="mTheme" role="radiogroup" aria-label="테마">${[["system", "자동"], ["light", "라이트"], ["dark", "다크"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${theme === k ? "on" : ""}" role="radio" aria-checked="${theme === k}">${l}</button>`).join("")}</div></div>
@@ -90,7 +91,7 @@ const Modal = {
         <label class="set-row btnrow" for="mFile">${ico("upload", 20)}<span class="lbl">JSON 파일 가져오기</span>${ico("chevRight", 18, "chev")}</label>
       </div>
       <input type="file" id="mFile" accept="application/json,.json" hidden>
-      <div class="btn-row" style="margin-top:10px"><button type="button" class="btn sm" id="mSample">예시 데이터로 시작</button><button type="button" class="btn sm danger" id="mReset">모두 지우기</button></div>
+      <div class="btn-row" style="margin-top:10px">${Cloud.user ? "" : `<button type="button" class="btn sm" id="mSample">예시 데이터로 시작</button>`}<button type="button" class="btn sm danger" id="mReset">모두 지우기</button></div>
       ${window.ORBIT_NATIVE ? "" : `<h4>앱으로 쓰기</h4><p class="desc" style="margin:0 0 10px">${how}</p>${App.installPrompt ? `<div class="btn-row"><button type="button" class="btn sol sm" id="mInstall">${ico("install", 18)}앱으로 설치</button></div>` : ""}`}
       <h4>단축키</h4>
       <div class="keys"><kbd>N</kbd><span>할 일 추가</span><kbd>/</kbd><span>검색 (Ctrl+K)</span><kbd>1 2 3 4</kbd><span>오늘 · 예정 · 행성 · 우주</span><kbd>Esc</kbd><span>닫기</span></div>
@@ -99,6 +100,7 @@ const Modal = {
       <p class="credits">행성 · 태양 · 은하수 사진은 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 자료(CC BY 4.0)예요. · <a href="about.html" target="_blank" rel="noopener">ORBIT 소개</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>
       <div class="m-actions"><button type="button" class="btn sol" id="mClose">닫기</button></div>`);
     const c = this.card, on = (s, f) => { const el = c.querySelector(s); if (el) el.addEventListener("click", f); };
+    Cloud.bindSettings(c);
     const seg = (id, key, after) => c.querySelector(id)?.addEventListener("click", e => {
       const b = e.target.closest("[data-v]"); if (!b) return;
       Store.setSetting(key, b.dataset.v); c.querySelectorAll(`${id} [data-v]`).forEach(x => { const o = x === b; x.classList.toggle("on", o); x.setAttribute("aria-checked", String(o)); });
@@ -130,7 +132,7 @@ const Modal = {
       r.readAsText(f);
     });
     on("#mSample", () => this.confirm({ title: "예시 데이터로 시작", desc: "지금 데이터를 모두 지우고 예시 행성과 할 일로 바꿔요.", ok: "바꾸기", onOk: () => { Store.reset(true); App.toast("sparkle", "예시 데이터를 불러왔어요"); } }));
-    on("#mReset", () => this.confirm({ title: "모두 지우기", desc: "모든 행성과 할 일이 지워지고 되돌릴 수 없어요.", ok: "모두 지우기", onOk: () => { Store.reset(false); App.toast("orbit", "빈 우주에서 다시 시작해요"); } }));
+    on("#mReset", () => this.confirm({ title: "모두 지우기", desc: Cloud.user ? "모든 행성과 할 일이 이 기기와 클라우드(다른 기기 포함)에서 지워지고 되돌릴 수 없어요." : "모든 행성과 할 일이 지워지고 되돌릴 수 없어요.", ok: "모두 지우기", onOk: () => { Store.reset(false); App.toast("orbit", "빈 우주에서 다시 시작해요"); } }));
   },
   planet(id) {
     const ex = id ? Store.planet(id) : null, used = new Set(Store.planets().filter(p => !ex || p.id !== ex.id).map(p => p.body));

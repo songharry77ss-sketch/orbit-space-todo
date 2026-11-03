@@ -52,6 +52,7 @@
     <div class="side-sec"><span>행성</span><button type="button" class="icon-btn sm" id="sideAddPlanet" aria-label="새 행성"><span data-ico="plus"></span></button></div>
     <div class="side-planets" id="sidePlanets"></div>
     <div class="side-foot">
+      <button type="button" class="nav acct" id="sideAcct" hidden></button>
       <button type="button" class="nav" id="sideSearch"><span data-ico="search"></span>검색<kbd>/</kbd></button>
       <button type="button" class="nav" id="sideSettings"><span data-ico="sliders"></span>설정</button>
     </div>
@@ -62,11 +63,12 @@
       <div class="top-row">
         <button type="button" class="top-back" id="topBack" hidden><span data-ico="chevLeft"></span><span id="topBackLbl">행성</span></button>
         <h1 class="top-title" id="viewTitle">오늘</h1>
-        <div class="top-actions" id="topActions"><button type="button" class="ib" id="searchBtn" aria-label="할 일 검색"><span data-ico="search"></span></button><button type="button" class="ib" id="settingsBtn" aria-label="설정"><span data-ico="sliders"></span></button></div>
+        <div class="top-actions" id="topActions"><button type="button" class="ib acct-btn" id="acctBtn" aria-label="로그인" hidden></button><button type="button" class="ib" id="searchBtn" aria-label="할 일 검색"><span data-ico="search"></span></button><button type="button" class="ib" id="settingsBtn" aria-label="설정"><span data-ico="sliders"></span></button></div>
       </div>
       <div class="top-sub" id="viewSub"></div>
     </header>
     <aside id="demoBanner" class="banner" hidden aria-label="예시 둘러보기"><b>예시로 둘러보는 중</b><span>자유롭게 눌러 보세요</span><button type="button">내 할 일로 시작</button></aside>
+    <aside id="cloudBanner" class="banner cloud-banner" hidden aria-label="로그인 권유"><b>할 일이 이 기기에만 있어요</b><span>로그인하면 클라우드에 저장되고 다른 기기에서도 이어 써요</span><button type="button" data-nudge="go">로그인</button><button type="button" class="nb-x" data-nudge="x" aria-label="닫기"><span data-ico="x"></span></button></aside>
 
     <form id="cmd" class="cmd" autocomplete="off" aria-label="할 일 추가">
       <div class="cmd-head"><span>할 일 추가</span><button type="button" class="ib sm plain cmd-x" id="cmdClose" aria-label="닫기"><span data-ico="x"></span></button></div>
@@ -182,6 +184,8 @@
 <script src="js/juice.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/modal.js"></script>
+<script src="js/vendor/supabase.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

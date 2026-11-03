@@ -1,5 +1,6 @@
 /* ORBIT iOS 앱: ORBIT 웹앱을 전체 화면으로 띄우고, Google 로그인은 iOS 기본 방식으로 대신 처리해 토큰만 넘긴다.
    (Google은 앱 내부 웹뷰에서의 로그인을 막기 때문에)
+   ORBIT 계정 로그인(Google · 카카오 · Apple)은 iOS 로그인 창(ASWebAuthenticationSession)에서 받고, 받은 코드만 웹앱에 넘긴다.
    마감 알림은 웹이 보내 준 목록으로 기기 로컬 알림을 예약하고, 완료 · 집중 시작에는 촉감 피드백을 준다. */
 import { useCallback, useEffect, useRef } from "react";
 import { Linking, StyleSheet, View } from "react-native";
@@ -9,6 +10,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { GoogleSignin, isSuccessResponse } from "@react-native-google-signin/google-signin";
 import * as Notifications from "expo-notifications";
 import * as Haptics from "expo-haptics";
+import * as WebBrowser from "expo-web-browser";
 
 const START = "https://orbit-space-todo.vercel.app/?app=ios";
 const HOST = "orbit-space-todo.vercel.app";
@@ -31,6 +33,9 @@ export default function App() {
   }, []);
   const toWeb = useCallback(obj => {
     web.current?.injectJavaScript(`window.Native && Native.onNative(${JSON.stringify(obj)}); true;`);
+  }, []);
+  const toCloud = useCallback(obj => {
+    web.current?.injectJavaScript(`window.Cloud && Cloud.onNative(${JSON.stringify(obj)}); true;`);
   }, []);
   /* 알림을 눌러 앱을 열면 그 할 일을 연다. 앱이 막 켜졌으면 웹이 준비된 뒤(첫 알림 목록이 올 때) 연다 */
   const pendingOpen = useRef(null), queue = useRef(Promise.resolve());
@@ -92,6 +97,13 @@ export default function App() {
       } else if (m.type === "haptic") {
         if (m.kind === "success") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      } else if (m.type === "oauth" && typeof m.url === "string" && /^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(m.url)) {
+        /* ORBIT 계정 로그인: 로그인 창에서 끝나면 orbit://auth-callback?code=… 로 돌아온다 */
+        const r = await WebBrowser.openAuthSessionAsync(m.url, m.redirect || "orbit://auth-callback");
+        if (r.type === "success" && r.url) {
+          const code = (r.url.match(/[?&#]code=([^&#]+)/) || [])[1], err = (r.url.match(/[?&#]error_description=([^&#]+)/) || [])[1];
+          toCloud(code ? { type: "oauth-code", code: decodeURIComponent(code) } : { type: "oauth-error", message: err ? decodeURIComponent(err.replace(/\+/g, " ")) : "" });
+        } else toCloud({ type: "oauth-cancel" });
       } else if (m.type === "gcal-signout") {
         await GoogleSignin.revokeAccess().catch(() => {});
         await GoogleSignin.signOut().catch(() => {});
@@ -99,7 +111,7 @@ export default function App() {
     } catch (err) {
       send({ type: "error", message: String((err && err.message) || err) });
     }
-  }, [send, sendToken, schedule, toWeb]);
+  }, [send, sendToken, schedule, toWeb, toCloud]);
   /* ORBIT 주소 밖으로 가는 링크(구글 캘린더, 개인정보처리방침 등 새 창)는 사파리로 연다 */
   const onNav = useCallback(req => {
     if (req.url.startsWith("about:") || req.url.startsWith("blob:") || req.url.startsWith("data:")) return true;
@@ -120,7 +132,7 @@ export default function App() {
         setSupportMultipleWindows={false}
         onOpenWindow={e => Linking.openURL(e.nativeEvent.targetUrl).catch(() => {})}
         limitsNavigationsToAppBoundDomains
-        injectedJavaScriptBeforeContentLoaded={"window.ORBIT_NATIVE = 'ios'; window.ORBIT_NATIVE_V = 2; true;"}
+        injectedJavaScriptBeforeContentLoaded={"window.ORBIT_NATIVE = 'ios'; window.ORBIT_NATIVE_V = 3; true;"}
         allowsBackForwardNavigationGestures={false}
         bounces={false}
         overScrollMode="never"
