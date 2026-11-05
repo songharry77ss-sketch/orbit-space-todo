@@ -20,3 +20,39 @@ function bodyOf(p) { return BODIES[bodyKey(p)]; }
 function pColor(p) { return bodyOf(p).color; }
 function thumbOf(key) { return `textures/thumbs/${BODIES[key] || key === "sun" ? key : "earth"}.png`; }
 function thumbImg(key, size, cls) { return `<img class="thumb ${key === "saturn" ? "is-saturn" : ""} ${cls || ""}" src="${thumbOf(key)}" width="${size}" height="${size}" alt="" draggable="false">`; }
+
+/* ═══ 테마(스킨): 우주는 행성 사진, 밝은 테마(하늘 · 민트 · 종이)는 색 배지로 카테고리를 표시 ═══ */
+const SKINS = { orbit: "우주", sky: "하늘", mint: "민트", paper: "종이" };
+const CAT = { earth: ["#2A78D6", "파랑"], jupiter: ["#EB6834", "주황"], mars: ["#1BAF7A", "에메랄드"], neptune: ["#EDA100", "노랑"], saturn: ["#E87BA4", "분홍"], venus: ["#008300", "초록"], uranus: ["#6250D6", "보라"], mercury: ["#E34948", "빨강"], moon: ["#0F8FA8", "청록"] };
+/* 배지: 흰 글자나 먹색 글자가 4.5:1 을 넘게. 둘 다 모자라면 같은 색을 조금씩 어둡게 해 흰 글자를 쓴다 */
+function lumOf(hex) { const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+const BADGES = new Map();
+function badgeOf(hex) {
+  let b = BADGES.get(hex); if (b) return b;
+  const L = lumOf(hex), ink = "#111318", inkL = lumOf(ink);
+  if (1.05 / (L + 0.05) >= 4.5) b = { bg: hex, ink: "#FFFFFF" };
+  else if ((L + 0.05) / (inkL + 0.05) >= 4.5) b = { bg: hex, ink };
+  else {
+    let rgb = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)), h = hex;
+    for (let k = 0; k < 20 && 1.05 / (lumOf(h) + 0.05) < 4.6; k++) { rgb = rgb.map(v => Math.round(v * 0.94)); h = "#" + rgb.map(v => v.toString(16).padStart(2, "0")).join(""); }
+    b = { bg: h, ink: "#FFFFFF" };
+  }
+  BADGES.set(hex, b); return b;
+}
+function inkOn(hex) { return badgeOf(hex).ink; }
+function skin() { return (document.documentElement && document.documentElement.dataset.skin) || "orbit"; }
+function catColor(p) { return skin() === "orbit" ? pColor(p) : CAT[bodyKey(p)][0]; }
+/* 작은 크기(20px 미만)는 색 점, 그보다 크면 첫 글자를 넣은 둥근 배지 */
+function catIcon(p, size = 20) {
+  if (!p) return "";
+  if (skin() === "orbit") return thumbImg(bodyKey(p), size);
+  const c = CAT[bodyKey(p)][0];
+  if (size < 20) return `<span class="cat-dot" style="--cc:${c};width:${Math.round(size * 0.62)}px;height:${Math.round(size * 0.62)}px" aria-hidden="true"></span>`;
+  const bd = badgeOf(c);
+  return `<span class="cat-ic" style="--cc:${bd.bg};color:${bd.ink};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px" aria-hidden="true">${U.esc(String(p.name || "?").trim().slice(0, 1))}</span>`;
+}
+/* 테마에 따라 바뀌는 낱말 */
+function word(k) {
+  const o = skin() === "orbit";
+  return ({ cat: o ? "행성" : "목록", newCat: o ? "새 행성" : "새 목록", pickCat: o ? "어느 행성에 넣을까요" : "어느 목록에 넣을까요", moveCat: o ? "행성 옮기기" : "목록 옮기기", catEdit: o ? "행성 편집" : "목록 편집" })[k] || k;
+}

@@ -11,11 +11,21 @@ const Focus = {
       if (e.key === "Enter" && e.target.id === "fsStepAdd" && !e.isComposing) { e.preventDefault(); const v = e.target.value.trim(); if (!v || !this.id) return; Store.addStep(this.id, v); requestAnimationFrame(() => this.el.querySelector("#fsStepAdd")?.focus()); }
     });
   },
+  /* 우주: 실사 태양 · 밝은 테마: 25분에 한 바퀴 차는 다이얼 */
+  BLOCK: 1500,
+  orb(t, big) {
+    if (skin() === "orbit") return `<span class="sunball" aria-hidden="true"></span>`;
+    const b = Store.burned(t), a = (b % this.BLOCK) / this.BLOCK * 360;
+    return `<span class="dial ${big ? "big" : ""}" data-dial="${t.id}" style="--a:${a.toFixed(1)}deg" aria-hidden="true">${big ? `<span class="dial-in"><b data-dial-m="${t.id}">${Math.floor((b % this.BLOCK) / 60)}</b><small>25분 중 · ${Math.floor(b / this.BLOCK) + 1}번째</small></span>` : ""}</span>`;
+  },
+  dials(root) {
+    root.querySelectorAll("[data-dial]").forEach(el => { const t = Store.task(el.dataset.dial); if (!t) return; const b = Store.burned(t); el.style.setProperty("--a", `${((b % this.BLOCK) / this.BLOCK * 360).toFixed(1)}deg`); const m = el.querySelector("[data-dial-m]"); if (m) { m.textContent = Math.floor((b % this.BLOCK) / 60); const sm = m.nextElementSibling; if (sm) sm.textContent = `25분 중 · ${Math.floor(b / this.BLOCK) + 1}번째`; } });
+  },
   doing() { return Store.tasks().filter(t => t.status === "doing").sort((a, b) => b.startedAt - a.startedAt); },
   card(t) {
     const p = Store.planet(t.planetId), e = U.esc;
     return `<div class="fcard" data-id="${t.id}" role="group" aria-label="지금 집중 중: ${e(t.title)}">
-      <span class="sunball" aria-hidden="true"></span>
+      ${this.orb(t)}
       <div class="f-t"><small>지금 집중 중${p ? ` · ${e(p.name)}` : ""}</small><b>${e(t.title)}</b></div>
       <span class="f-tm" data-live="${t.id}">${U.fmtClock(Store.burned(t))}</span>
       <button type="button" class="f-btn f-stop" data-act="f-stop" aria-label="「${e(t.title)}」 집중 멈추기" title="멈추기">${ico("pause", 20)}</button>
@@ -45,9 +55,9 @@ const Focus = {
     const focusEl = this.el.contains(document.activeElement) ? document.activeElement.id || document.activeElement.dataset.act : null;
     this.el.innerHTML = `<div class="fs-top"><button type="button" class="top-back fs-close" data-act="close">${ico("chevDown", 22)}접기</button><button type="button" class="ib plain" data-act="detail" aria-label="할 일 상세 열기">${ico("edit", 20)}</button></div>
       <div class="fs-in">
-        <span class="sunball" aria-hidden="true"></span>
+        ${this.orb(t, true)}
         <div class="fs-time" data-live="${t.id}" role="timer" aria-live="off">${U.fmtClock(Store.burned(t))}</div>
-        <div class="fs-lbl">${p ? `${thumbImg(bodyKey(p), 20)}${e(p.name)} · ` : ""}오늘 집중 <span id="fsToday">${U.fmtDuration(Store.burnedToday())}</span></div>
+        <div class="fs-lbl">${p ? `${catIcon(p, 20)}${e(p.name)} · ` : ""}오늘 집중 <span id="fsToday">${U.fmtDuration(Store.burnedToday())}</span></div>
         <h2 class="fs-title">${e(t.title)}</h2>
         ${others.length ? `<div class="fs-others">${others.map(o => `<button type="button" data-act="switch" data-id="${o.id}">${ico("flame", 14)} ${e(o.title)}</button>`).join("")}</div>` : ""}
         <div class="fs-steps">
@@ -68,7 +78,7 @@ const Focus = {
       case "step": { const sid = a.closest("[data-step]").dataset.step, t = Store.task(id), s = t && t.steps.find(x => x.id === sid); if (!s) break; if (!s.done) Juice.pop(a, "step"); Store.updateStep(id, sid, { done: !s.done }); break; }
       case "stop": this.close(); App.stopTask(id); break;
       case "done": {
-        this._ending = true; const sun = this.el.querySelector(".sunball");
+        this._ending = true; const sun = this.el.querySelector(".sunball, .dial");
         if (sun) { sun.classList.remove("flare"); void sun.offsetWidth; sun.classList.add("flare"); }
         App.completeTask(id, a);
         setTimeout(() => { this._ending = false; if (!this.doing().length) this.close(); else this.refresh(); }, 900);
@@ -80,5 +90,6 @@ const Focus = {
     if (this.el.hidden) return;
     this.el.querySelectorAll("[data-live]").forEach(el => { const t = Store.task(el.dataset.live); if (t) el.textContent = U.fmtClock(Store.burned(t)); });
     const td = this.el.querySelector("#fsToday"); if (td) td.textContent = U.fmtDuration(Store.burnedToday());
+    this.dials(this.el);
   },
 };

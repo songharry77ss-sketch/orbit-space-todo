@@ -152,6 +152,16 @@ const Juice = {
     try { if (typeof Native !== "undefined" && Native.ok()) return; if (navigator.vibrate) navigator.vibrate({ done: 14, start: [8, 40, 18], all: [16, 60, 16, 60, 40], step: 8, add: 8, pause: 10 }[kind] || 10); } catch (_) { /* 지원 안 함 */ }
   },
 
+  /* 테마별 빛 색: 어두운 바탕은 밝은 빛, 밝은 바탕은 진한 색 입자(흰 빛은 안 보이므로) */
+  PALS: {
+    dark: { ok: "#7ee2a8", ok2: "#a6f2c8", hi: "#ffffff", glint: "#eafff3", warm: "#ffd59a", fire: "#ff8a3c", fire2: "#ff9a4a", core: "#fff4dc", hot: "#ffcf8a", conf: ["#7ee2a8", "#e6fff0", "#ffffff", "#ffd59a"] },
+    orbit: { ok: "#16a34a", ok2: "#4ade80", hi: "#f59e0b", glint: "#22c55e", warm: "#f59e0b", fire: "#ea580c", fire2: "#f97316", core: "#fdba74", hot: "#fb923c", conf: ["#16a34a", "#4ade80", "#f59e0b", "#fb923c"] },
+    sky: { ok: "#2563eb", ok2: "#38bdf8", hi: "#facc15", glint: "#60a5fa", warm: "#38bdf8", fire: "#2563eb", fire2: "#3b82f6", core: "#bfdbfe", hot: "#60a5fa", conf: ["#2563eb", "#38bdf8", "#facc15", "#22c55e"] },
+    mint: { ok: "#059669", ok2: "#34d399", hi: "#fbbf24", glint: "#10b981", warm: "#2dd4bf", fire: "#0d9488", fire2: "#14b8a6", core: "#99f6e4", hot: "#2dd4bf", conf: ["#059669", "#34d399", "#06b6d4", "#fbbf24"] },
+    paper: { ok: "#1c1a17", ok2: "#e11d48", hi: "#f59e0b", glint: "#2563eb", warm: "#f59e0b", fire: "#e11d48", fire2: "#f43f5e", core: "#fde68a", hot: "#fb7185", conf: ["#1c1a17", "#e11d48", "#f59e0b", "#2563eb"] },
+  },
+  pal() { return this.dark !== false ? this.PALS.dark : this.PALS[skin()] || this.PALS.orbit; },
+
   /* ── 순간들 ── */
   /* 체크를 누른 즉시: 버튼 팝 · 초록 고리 · 불꽃 · 소리 · 진동. 연속 완료 수를 돌려준다 */
   check(btn, row) {
@@ -165,18 +175,18 @@ const Juice = {
     return c.n;
   },
   burstDone(x, y, n = 1) {
-    this.flash(x, y, "#7ee2a8", 30, 0.32); this.ring(x, y, "#a6f2c8", 8, 30 + Math.min(n, 6) * 4, 0.5, 2);
-    this.sparks(x, y, ["#7ee2a8", "#e6fff0", "#ffffff", "#ffd59a"], 16 + Math.min(n, 6) * 3, 0.85 + Math.min(n, 6) * 0.06);
-    this.stars(x, y, "#eafff3", 3 + Math.min(n, 4));
+    const P = this.pal();
+    this.flash(x, y, P.ok, 30, 0.32); this.ring(x, y, P.ok2, 8, 30 + Math.min(n, 6) * 4, 0.5, 2);
+    this.sparks(x, y, P.conf, 16 + Math.min(n, 6) * 3, 0.85 + Math.min(n, 6) * 0.06);
+    this.stars(x, y, P.glint, 3 + Math.min(n, 4));
   },
   /* 완료 빛이 상단의 진행 링으로 날아가 숫자를 올린다 */
   toRing(from, onArrive) {
-    const btn = document.getElementById("progressBtn"), svg = btn && btn.querySelector("svg");
-    if (btn && btn.closest("[hidden]")) { if (onArrive) onArrive(); return; }
-    if (!svg || !from || this.reduced || !svg.getClientRects().length) { if (onArrive) onArrive(); return; }
-    const to = this.center(svg);
-    this.comet(from, to, { color: "#7ee2a8", core: "#f2fff8", size: 3.2, dur: U.clamp(Math.hypot(to.x - from.x, to.y - from.y) / 1500, 0.45, 0.75), arc: from.x < to.x ? -0.28 : 0.28, onEnd: () => {
-      this.ring(to.x, to.y, "#a6f2c8", 10, 24, 0.45, 1.6); this.flash(to.x, to.y, "#7ee2a8", 26, 0.3); this.sparks(to.x, to.y, ["#7ee2a8", "#ffffff"], 8, 0.5);
+    const btn = document.getElementById("progressBtn"), P = this.pal();
+    if (!btn || btn.closest("[hidden]") || !from || this.reduced || !btn.getClientRects().length) { if (onArrive) onArrive(); return; }
+    const to = this.center(btn);
+    this.comet(from, to, { color: P.ok, core: P === this.PALS.dark ? "#f2fff8" : P.ok2, size: 3.2, dur: U.clamp(Math.hypot(to.x - from.x, to.y - from.y) / 1500, 0.45, 0.75), arc: from.x < to.x ? -0.28 : 0.28, onEnd: () => {
+      this.ring(to.x, to.y, P.ok2, 10, 24, 0.45, 1.6); this.flash(to.x, to.y, P.ok, 26, 0.3); this.sparks(to.x, to.y, [P.ok, P.hi], 8, 0.5);
       this.sfx("land"); if (onArrive) onArrive();
     } });
   },
@@ -184,10 +194,11 @@ const Juice = {
   /* to: 오늘 화면 집중 카드의 태양 자리. 없으면 우주 탭의 태양으로 */
   ignite(from, onArrive, to) {
     this.sfx("whoosh"); this.buzz("start");
+    const P = this.pal();
     if (to && from && !this.reduced) {
-      this.flash(from.x, from.y, "#ffb060", 24, 0.3); this.sparks(from.x, from.y, ["#ffd59a", "#ff8a3c"], 10, 0.55);
-      this.comet(from, to, { color: "#ff9a4a", core: "#fff4dc", size: 4.6, fire: true, dur: U.clamp(Math.hypot(to.x - from.x, to.y - from.y) / 1300, 0.35, 0.7), arc: from.x < to.x ? -0.22 : 0.22, onEnd: () => {
-        this.sfx("ignite"); this.flash(to.x, to.y, "#ffcf8a", 70, 0.5); this.ring(to.x, to.y, "#ffd59a", 20, 60, 0.7, 2.4); this.sparks(to.x, to.y, ["#ffd59a", "#ff8a3c", "#fff1d6"], 22, 1); if (onArrive) onArrive();
+      this.flash(from.x, from.y, P.fire2, 24, 0.3); this.sparks(from.x, from.y, [P.warm, P.fire], 10, 0.55);
+      this.comet(from, to, { color: P.fire2, core: P.core, size: 4.6, fire: P === this.PALS.dark || skin() === "orbit", dur: U.clamp(Math.hypot(to.x - from.x, to.y - from.y) / 1300, 0.35, 0.7), arc: from.x < to.x ? -0.22 : 0.22, onEnd: () => {
+        this.sfx("ignite"); this.flash(to.x, to.y, P.hot, 70, 0.5); this.ring(to.x, to.y, P.warm, 20, 60, 0.7, 2.4); this.sparks(to.x, to.y, [P.warm, P.fire, P.core], 22, 1); if (onArrive) onArrive();
       } });
       return;
     }
@@ -216,22 +227,23 @@ const Juice = {
   pop(el, kind = "step") {
     if (!el) return; const p = this.center(el);
     el.classList.remove("j-pop"); void el.offsetWidth; el.classList.add("j-pop");
-    if (kind === "add") { this.ring(p.x, p.y, "#ffd59a", 8, 26, 0.45, 1.6); this.sparks(p.x, p.y, ["#ffd59a", "#ffffff"], 10, 0.55); }
-    else { this.ring(p.x, p.y, "#a6f2c8", 6, 20, 0.4, 1.4); this.sparks(p.x, p.y, ["#7ee2a8", "#ffffff"], 9, 0.5); }
+    const P = this.pal();
+    if (kind === "add") { this.ring(p.x, p.y, P.warm, 8, 26, 0.45, 1.6); this.sparks(p.x, p.y, [P.warm, P.hi], 10, 0.55); }
+    else { this.ring(p.x, p.y, P.ok2, 6, 20, 0.4, 1.4); this.sparks(p.x, p.y, [P.ok, P.hi], 9, 0.5); }
     this.sfx(kind); this.buzz(kind);
   },
   /* 오늘 할 일을 모두 끝냈을 때: 태양에서 퍼지는 고리 · 별똥별 · 가운데 카드 */
   celebrate(info = {}) {
     this.sfx("all"); this.buzz("all");
-    const s = Scene.sun, ov = Scene.isOverlay(), cx = ov ? this.W / 2 : s.sx, cy = ov ? this.H / 2 : s.sy, R = ov ? 30 : Math.max(16, s.sr);
-    [["#ffd59a", 0], ["#7ee2a8", 160], ["#ffffff", 320]].forEach(([c, ms]) => setTimeout(() => { this.ring(cx, cy, c, R, Math.max(this.W, this.H) * 0.45, 1.4, 2.2); this.flash(cx, cy, c, R * 3, 0.5); }, ms));
-    this.sparks(cx, cy, ["#ffd59a", "#7ee2a8", "#ffffff", "#ffb060"], 60, 1.8);
+    const s = Scene.sun, ov = Scene.isOverlay(), cx = ov ? this.W / 2 : s.sx, cy = ov ? this.H / 2 : s.sy, R = ov ? 30 : Math.max(16, s.sr), P = this.pal();
+    [[P.warm, 0], [P.ok, 160], [P.ok2, 320]].forEach(([c, ms]) => setTimeout(() => { this.ring(cx, cy, c, R, Math.max(this.W, this.H) * 0.45, 1.4, 2.2); this.flash(cx, cy, c, R * 3, 0.5); }, ms));
+    this.sparks(cx, cy, P.conf, 60, 1.8);
     if (!this.reduced) for (let i = 0; i < 22; i++) setTimeout(() => {
       const x = U.rand(this.W * 0.15, this.W * 1.05), y = U.rand(-20, this.H * 0.35), sp = U.rand(520, 900), a = U.rand(2.2, 2.5);
-      this.add({ kind: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: U.rand(0.7, 1.1), w: U.rand(1, 1.8), c: i % 3 ? "#ffffff" : "#ffd59a", drag: 0.995, g: 0, tail: 0.11 });
+      this.add({ kind: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: U.rand(0.7, 1.1), w: U.rand(1, 1.8), c: P.conf[i % P.conf.length], drag: 0.995, g: 0, tail: 0.11 });
     }, 200 + i * 70);
     const el = document.createElement("div"); el.className = "j-cele"; el.setAttribute("role", "status");
-    el.innerHTML = `<div class="jc-k">MISSION COMPLETE</div><div class="jc-t">오늘 할 일을 모두 끝냈어요</div>${info.sub ? `<div class="jc-s">${U.esc(info.sub)}</div>` : ""}`;
+    el.innerHTML = `<div class="jc-k">${skin() === "orbit" ? "MISSION COMPLETE" : "ALL CLEAR"}</div><div class="jc-t">오늘 할 일을 모두 끝냈어요</div>${info.sub ? `<div class="jc-s">${U.esc(info.sub)}</div>` : ""}`;
     document.body.appendChild(el);
     const bye = () => { if (!el.isConnected) return; el.classList.add("out"); setTimeout(() => el.remove(), 500); };
     el.addEventListener("click", bye); setTimeout(bye, 3400);

@@ -180,7 +180,7 @@ const CalSync = {
     box.innerHTML = `<div class="cs-prev"><b>${total}개</b> 일정을 찾았어요${past ? ` · 지난 일정 ${past}개` : ""}${dup ? ` · 이미 있는 ${dup}개는 최신으로 고쳐요` : ""}</div>
       <ul class="cs-list">${sample.map(it => `<li><span class="d">${it.due ? U.fmtDate(it.due) : "기한 없음"}${it.time ? " " + U.fmtTime(it.time) : ""}</span><span class="t">${U.esc(it.title)}</span>${it.rec ? `<span class="r">${ico("repeat", 12)}</span>` : ""}</li>`).join("")}${items.length > 5 ? `<li class="more">외 ${items.length - 5}개</li>` : ""}</ul>
       <div class="cs-lbl">넣을 행성</div>
-      <div class="cs-planets">${ps.map(p => `<button type="button" class="${p.id === this.target ? "on" : ""}" data-pid="${p.id}">${thumbImg(bodyKey(p), 18)}${U.esc(p.name)}</button>`).join("")}</div>
+      <div class="cs-planets">${ps.map(p => `<button type="button" class="${p.id === this.target ? "on" : ""}" data-pid="${p.id}">${catIcon(p, 18)}${U.esc(p.name)}</button>`).join("")}</div>
       <label class="toggle-row cs-row"><span>지난 일정은 빼기</span><button type="button" class="switch ${this.skipPast ? "on" : ""}" id="csPast" role="switch" aria-checked="${this.skipPast}" aria-label="지난 일정 빼기"></button></label>
       <div class="btn-row"><button type="button" class="btn sol sm" id="csDo" ${items.length ? "" : "disabled"}>${ico("upload", 15)}${items.length}개 가져오기</button><button type="button" class="btn sm" id="csAgain">다른 파일</button></div>`;
     box.querySelectorAll("[data-pid]").forEach(b => b.addEventListener("click", () => { this.target = b.dataset.pid; this.renderImport(); }));

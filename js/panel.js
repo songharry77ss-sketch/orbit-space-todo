@@ -65,7 +65,7 @@ const Panel = {
     const foot = done ? `<button type="button" class="btn" data-act="toggle-done" style="grid-column:1/-1">${ico("undo", 20)}다시 할 일로</button>`
       : doing ? `<button type="button" class="btn" data-act="stop">${ico("pause", 20)}멈추기</button><button type="button" class="btn ok" data-act="toggle-done">${ico("check", 20)}완료</button>`
       : `<button type="button" class="btn" data-act="toggle-done">${ico("check", 20)}완료</button><button type="button" class="btn sol" data-act="start">${ico("flame", 20)}집중 시작</button>`;
-    this.inner.innerHTML = `<div class="sh-head"><button type="button" class="planet-chip" data-act="pick-planet" aria-label="행성: ${e(p.name)} · 바꾸기">${thumbImg(bodyKey(p), 30)}<span>${e(p.name)}</span>${ico("chevDown", 16)}</button><span class="grow"></span><button type="button" class="ib plain" data-act="close" aria-label="닫기" title="닫기  Esc">${ico("x", 22)}</button></div>
+    this.inner.innerHTML = `<div class="sh-head"><button type="button" class="planet-chip" data-act="pick-planet" aria-label="${word("cat")}: ${e(p.name)} · 바꾸기">${catIcon(p, 30)}<span>${e(p.name)}</span>${ico("chevDown", 16)}</button><span class="grow"></span><button type="button" class="ib plain" data-act="close" aria-label="닫기" title="닫기  Esc">${ico("x", 22)}</button></div>
     <div class="sh-body">
       <div class="title-row">
         <button type="button" class="ck ${done ? "on" : "p" + pr}" data-act="toggle-done" aria-label="${done ? "완료 취소" : "완료"}">${ico("check", 17)}</button>
@@ -154,8 +154,8 @@ const Panel = {
     const old = this.inner.querySelector(".pick-pop"); if (old) { old.remove(); return; }
     const t = Store.task(this.id); if (!t) return;
     const pop = document.createElement("div"); pop.className = "pop pick-pop";
-    pop.innerHTML = `<div class="pop-title">행성 옮기기</div>` + Store.planets().map(p => `<button type="button" class="pop-item" data-pid="${p.id}">${thumbImg(bodyKey(p), 30)}<span class="lbl">${U.esc(p.name)}</span>${p.id === t.planetId ? `<span class="chk">${ico("check", 18)}</span>` : ""}</button>`).join("");
-    pop.addEventListener("click", ev => { const it = ev.target.closest("[data-pid]"); if (!it) return; if (it.dataset.pid !== t.planetId) { const from = t.planetId; Store.updateTask(this.id, { planetId: it.dataset.pid }); App.toast("orbit", `「${Store.planet(it.dataset.pid).name}」 행성으로 옮겼어요`, () => Store.updateTask(t.id, { planetId: from })); } else pop.remove(); });
+    pop.innerHTML = `<div class="pop-title">${word("moveCat")}</div>` + Store.planets().map(p => `<button type="button" class="pop-item" data-pid="${p.id}">${catIcon(p, 30)}<span class="lbl">${U.esc(p.name)}</span>${p.id === t.planetId ? `<span class="chk">${ico("check", 18)}</span>` : ""}</button>`).join("");
+    pop.addEventListener("click", ev => { const it = ev.target.closest("[data-pid]"); if (!it) return; if (it.dataset.pid !== t.planetId) { const from = t.planetId; Store.updateTask(this.id, { planetId: it.dataset.pid }); App.toast("orbit", `「${Store.planet(it.dataset.pid).name}」 ${word("cat")}으로 옮겼어요`, () => Store.updateTask(t.id, { planetId: from })); } else pop.remove(); });
     btn.closest(".sh-head").appendChild(pop);
     requestAnimationFrame(() => pop.querySelector("button")?.focus({ preventScroll: true }));
     const off = ev => { if (!pop.contains(ev.target) && !btn.contains(ev.target)) { pop.remove(); document.removeEventListener("pointerdown", off, true); } };

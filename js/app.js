@@ -1,12 +1,18 @@
 /* ═══════════════ 앱: 탭 · 머리글 · 테마 · 단축키 · 동작 · 알림 ═══════════════
-   화면은 4개 탭(오늘 · 예정 · 행성 · 우주). 휴대폰은 아래 탭과 + 버튼, 넓은 화면은 왼쪽 메뉴와 목록 위 입력창. */
+   탭: 오늘 · 예정 · 행성(목록) · 우주(우주 테마만) · 기록. 휴대폰은 아래 탭과 + 버튼, 넓은 화면은 왼쪽 메뉴와 목록 위 입력창.
+   테마(스킨): 우주(기본, 자동/라이트/다크) · 하늘 · 민트 · 종이(늘 밝게). */
 "use strict";
 
 const $ = sel => document.querySelector(sel);
 
 const App = {
   tab: "today", day: null, installPrompt: null, _hold: 0, _done: -1, _completing: new Set(),
-  TABS: [["today", "오늘", "sun"], ["upcoming", "예정", "calendar"], ["planets", "행성", "orbit"], ["universe", "우주", "sparkle"]],
+  VIEWS: ["today", "upcoming", "planets", "universe", "stats"],
+  /* 지금 테마에서 보이는 탭 */
+  get TABS() {
+    const o = skin() === "orbit";
+    return [["today", "오늘", "sun"], ["upcoming", "예정", "calendar"], ["planets", o ? "행성" : "목록", o ? "orbit" : "folder"], ...(o ? [["universe", "우주", "sparkle"]] : []), ["stats", "기록", "chart"]];
+  },
   init() {
     if (window.ORBIT_NATIVE === "ios") document.documentElement.classList.add("native-ios");
     Store.load(); this.day = U.today(); this.applyTheme(); Juice.init(); FocusScope.init(); ViewportState.init();
@@ -52,22 +58,36 @@ const App = {
   },
 
   /* ── 테마 · 글자 크기 ── */
+  SKIN_BG: { sky: "#F1F5FC", mint: "#EFF6F2", paper: "#F4EFE4" },
   applyTheme() {
-    const st = Store.state.settings, root = document.documentElement, theme = st.theme === "light" || st.theme === "dark" ? st.theme : "system";
+    const st = Store.state.settings, root = document.documentElement, sk = SKINS[st.skin] ? st.skin : "orbit", was = root.dataset.skin;
+    const bright = sk !== "orbit", theme = bright ? "light" : st.theme === "light" || st.theme === "dark" ? st.theme : "system";
+    root.dataset.skin = sk; root.classList.toggle("bright", bright);
     if (theme === "system") delete root.dataset.theme; else root.dataset.theme = theme;
+    const fs = $("#focusScreen"); if (fs) fs.classList.toggle("force-dark", !bright);
+    const lbl = $("#sideCatLbl"); if (lbl) lbl.textContent = word("cat");
+    const add = $("#sideAddPlanet"); if (add) add.setAttribute("aria-label", word("newCat"));
+    const vp = $("#vPlanets"); if (vp) vp.setAttribute("aria-label", word("cat"));
+    if (was && was !== sk) this.reskin();
     if (st.textSize === "l") root.dataset.text = "l"; else delete root.dataset.text;
     const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-    const m = $("#themeColor"); if (m) m.setAttribute("content", this.tab === "universe" ? "#05060a" : dark ? "#0F1115" : "#F4F5F8");
+    const m = $("#themeColor"); if (m) m.setAttribute("content", this.tab === "universe" ? "#05060a" : dark ? "#0F1115" : this.SKIN_BG[sk] || "#F4F5F8");
     document.body.classList.toggle("theme-dark", dark);
     if (typeof Juice !== "undefined") Juice.dark = dark || this.tab === "universe";
+  },
+  /* 테마를 바꾸면: 우주 탭이 없어지면 오늘로, 낱말 · 배지 · 탭을 다시 그린다 */
+  reskin() {
+    if (!this.TABS.some(t => t[0] === this.tab)) { this.setTab("today"); }
+    const sb = $("#sidePlanets"); if (sb) sb._h = "";
+    this.renderNav(); this.renderHeader(); Views.render(); QuickAdd.onTab(); QuickAdd.paint(); Focus.refresh(); if (Focus.el && !Focus.el.hidden) Focus.render();
   },
 
   /* ── 탭 ── */
   setTab(tab, fromSide) {
-    if (!this.TABS.some(t => t[0] === tab)) tab = "today";
+    const tabs = this.TABS; if (!tabs.some(t => t[0] === tab)) tab = "today";
     const was = this.tab; this.tab = tab; document.body.dataset.tab = tab;
     document.body.classList.toggle("tab-universe", tab === "universe");
-    for (const [k] of this.TABS) { const v = $(`#v${k[0].toUpperCase()}${k.slice(1)}`); if (v) v.hidden = k !== tab; }
+    for (const k of this.VIEWS) { const v = $(`#v${k[0].toUpperCase()}${k.slice(1)}`); if (v) v.hidden = k !== tab; }
     Store.setSetting("tab", tab);
     if (was === tab && tab === "planets" && !fromSide && (Views.planetId || Views.allMode)) Views.back();
     Scene.setActive(tab === "universe");
@@ -78,10 +98,11 @@ const App = {
   },
   renderNav() {
     const counts = this.counts();
-    const tb = $("#tabbar");
-    if (tb) tb.innerHTML = this.TABS.map(([k, l, i]) => `<button type="button" class="tab ${this.tab === k ? "on" : ""}" data-tab="${k}" aria-current="${this.tab === k ? "page" : "false"}">${ico(i, 26)}<span>${l}</span></button>`).join("");
+    const tb = $("#tabbar"), tabs = this.TABS;
+    if (tb) tb.style.setProperty("--tabs", tabs.length);
+    if (tb) tb.innerHTML = tabs.map(([k, l, i]) => `<button type="button" class="tab ${this.tab === k ? "on" : ""}" data-tab="${k}" aria-current="${this.tab === k ? "page" : "false"}">${ico(i, 26)}<span>${l}</span></button>`).join("");
     const sn = $("#sideNav");
-    if (sn) sn.innerHTML = this.TABS.map(([k, l, i]) => `<button type="button" class="nav ${this.tab === k && !(k === "planets" && Views.planetId) ? "on" : ""}" data-tab="${k}" aria-current="${this.tab === k ? "page" : "false"}">${ico(i, 22)}${l}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}</button>`).join("");
+    if (sn) sn.innerHTML = tabs.map(([k, l, i]) => `<button type="button" class="nav ${this.tab === k && !(k === "planets" && Views.planetId) ? "on" : ""}" data-tab="${k}" aria-current="${this.tab === k ? "page" : "false"}">${ico(i, 22)}${l}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}</button>`).join("");
     this.renderSide();
   },
   counts() {
@@ -90,7 +111,7 @@ const App = {
   },
   renderSide() {
     const box = $("#sidePlanets"); if (!box || innerWidth < 900) return;
-    const html = Store.planets().map(p => { const n = Store.tasksOf(p.id).filter(t => t.status !== "done").length; return `<button type="button" class="nav planet ${this.tab === "planets" && Views.planetId === p.id ? "on" : ""}" data-pid="${p.id}">${thumbImg(bodyKey(p), 22)}<span>${U.esc(p.name)}</span>${n ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
+    const html = Store.planets().map(p => { const n = Store.tasksOf(p.id).filter(t => t.status !== "done").length; return `<button type="button" class="nav planet ${this.tab === "planets" && Views.planetId === p.id ? "on" : ""}" data-pid="${p.id}">${catIcon(p, 22)}<span>${U.esc(p.name)}</span>${n ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
     if (box._h !== html) { box.innerHTML = html; box._h = html; }
     const c = this.counts(); $("#sideNav")?.querySelectorAll("[data-tab]").forEach(b => { const n = b.querySelector(".n"), v = c[b.dataset.tab]; if (n) n.textContent = v; });
   },
@@ -101,21 +122,33 @@ const App = {
     if (tab === "today") {
       const st = Store.todayStats(), burn = Store.burnedToday(), d = U.parseDate(U.today()), pct = st.total ? st.done / st.total : 0;
       t = "오늘";
-      s = `<span>${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일</span><span class="grow"></span>${st.overdue ? `<span class="late">지난 일 ${st.overdue}</span>` : ""}<span class="prog"><span class="ring" id="progressBtn" aria-hidden="true"><svg viewBox="0 0 40 40" width="26" height="26"><circle class="ring-bg" cx="20" cy="20" r="16.5"></circle><circle class="ring-fg" cx="20" cy="20" r="16.5" style="stroke-dashoffset:${(103.67 * (1 - pct)).toFixed(2)}"></circle></svg></span><b class="num">${st.done}/${st.total}</b>${burn >= 60 || st.doing ? `<span class="fire">집중 ${U.fmtDuration(burn)}</span>` : ""}</span>`;
+      const pc = Math.round(pct * 100);
+      /* 날짜 · 진행 막대 · 완료 수를 한 줄에 (지난 일은 목록 맨 위에 따로 보인다) */
+      s = `<span class="date">${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일</span>`
+        + (st.total ? `<div class="daybar ${pct >= 1 ? "full" : ""} ${pc === 0 ? "zero" : ""}" role="progressbar" aria-label="오늘 진행" aria-valuemin="0" aria-valuemax="${st.total}" aria-valuenow="${st.done}" aria-valuetext="${st.total}개 중 ${st.done}개 완료" style="--w:${pc}%"><i></i><span class="knob" id="progressBtn"></span></div>` : `<span class="grow"></span>`)
+        + `<span class="prog">${burn >= 60 || st.doing ? `<span class="fire">집중 ${U.fmtDuration(burn)}</span>` : ""}<b class="num">${st.done}/${st.total}</b></span>`;
     } else if (tab === "upcoming") { t = "예정"; const n = this.counts().upcoming; s = `<span>${n ? `앞으로 7일 동안 ${n}개` : "앞으로 7일 동안 예정된 일이 없어요"}</span>`; }
     else if (tab === "planets") {
       const p = Views.planetId && Store.planet(Views.planetId);
-      if (p) { t = p.name; backLbl = "행성"; s = ""; }
-      else if (Views.allMode) { t = "모든 할 일"; backLbl = "행성"; }
-      else { t = "행성"; s = `<span>카테고리 ${Store.planets().length}개 · 남은 할 일 ${Store.tasks().filter(x => x.status !== "done").length}개</span>`; }
-    } else { t = "우주"; }
+      if (p) { t = p.name; backLbl = word("cat"); s = ""; }
+      else if (Views.allMode) { t = "모든 할 일"; backLbl = word("cat"); }
+      else { t = word("cat"); s = `<span>${skin() === "orbit" ? "카테고리" : "목록"} ${Store.planets().length}개 · 남은 할 일 ${Store.tasks().filter(x => x.status !== "done").length}개</span>`; }
+    } else if (tab === "stats") { t = "기록"; const k = Stats.streak(); s = `<span>${k.now ? `${k.now}일 연속 완료 중` : "오늘 하나를 끝내면 연속 기록이 시작돼요"}</span>`; }
+    else { t = "우주"; }
     if (title.textContent !== t) title.textContent = t;
     if (this._hold > 0 && tab === "today") return;
     if (sub._h !== s) {
-      const ring = sub.querySelector(".ring-fg"), prevDone = this._done;
-      sub.innerHTML = s; sub._h = s; sub.hidden = !s;
-      const st = Store.todayStats();
-      if (tab === "today" && prevDone >= 0 && st.done > prevDone && ring) { const r = $("#progressBtn"); if (r) { r.classList.remove("bump"); void r.offsetWidth; r.classList.add("bump"); } }
+      sub.innerHTML = s; sub._h = s; sub.hidden = !s; sub.classList.toggle("has-bar", tab === "today");
+      /* 막대는 이전 길이에서 새 길이로 차오르고, 늘었으면 빛이 한 번 훑고 지나간다 */
+      const bar = sub.querySelector(".daybar");
+      if (bar) {
+        const now = bar.style.getPropertyValue("--w"), prev = this._pct;
+        if (prev != null && prev !== now) {
+          bar.style.setProperty("--w", prev); void bar.offsetWidth; bar.style.setProperty("--w", now);
+          if (parseFloat(now) > parseFloat(prev)) { bar.classList.add("grow"); const k = $("#progressBtn"); if (k) k.classList.add("bump"); }
+        }
+        this._pct = now;
+      }
     }
     if (tab === "today") this._done = Store.todayStats().done;
     back.hidden = !backLbl; if (backLbl) $("#topBackLbl").textContent = backLbl;
@@ -135,7 +168,7 @@ const App = {
     }
     const list = Store.tasksOf(p.id).filter(t => t.status !== "done").sort(Store.sortTasks);
     box.hidden = false;
-    box.innerHTML = `<div class="hdr">${thumbImg(bodyKey(p), 36)}<div><b>${U.esc(p.name)}</b><br><span>남은 할 일 ${list.length}개</span></div><span class="grow"></span><button type="button" class="btn sm" data-act="uni-list">목록으로</button></div>${list.length ? `<div class="group">${list.slice(0, 3).map(t => Views.row(t, { planet: false })).join("")}</div>` : ""}`;
+    box.innerHTML = `<div class="hdr">${catIcon(p, 36)}<div><b>${U.esc(p.name)}</b><br><span>남은 할 일 ${list.length}개</span></div><span class="grow"></span><button type="button" class="btn sm" data-act="uni-list">목록으로</button></div>${list.length ? `<div class="group">${list.slice(0, 3).map(t => Views.row(t, { planet: false })).join("")}</div>` : ""}`;
   },
   onUniClick(e) {
     const a = e.target.closest("[data-act]"), row = e.target.closest("[data-task]"), fc = e.target.closest(".fcard");
@@ -210,7 +243,7 @@ const App = {
     const k = e.key;
     if (k === "n" || k === "N" || k === "ㅜ") { e.preventDefault(); QuickAdd.open(); }
     else if (k === "/") { e.preventDefault(); Palette.open(); }
-    else if (k === "1") this.setTab("today"); else if (k === "2") this.setTab("upcoming"); else if (k === "3") this.setTab("planets"); else if (k === "4") this.setTab("universe");
+    else if (/^[1-5]$/.test(k) && this.TABS[+k - 1]) this.setTab(this.TABS[+k - 1][0]);
     else if (this.tab === "universe") {
       if (k === "+" || k === "=") Scene.zoomBy(0.82); else if (k === "-" || k === "_") Scene.zoomBy(1.22);
       else if (k === "0") Scene.resetView(); else if (k === "r" || k === "R" || k === "ㄱ") Scene.setAutoRotate(!Scene.autoRotate);
@@ -238,7 +271,7 @@ const App = {
     if (el) { el.classList.remove("j-ign"); void el.offsetWidth; el.classList.add("j-ign"); }
     if (!Scene.lastPos.has(id)) { const m = this.moonAt(id); if (m) Scene.lastPos.set(id, { x: m.x, y: m.y, t0: Scene.time }); }
     Store.startTask(id);
-    const target = () => { const s = document.querySelector(`.fcard[data-id="${id}"] .sunball`); return s && s.getClientRects().length ? Juice.center(s) : null; };
+    const target = () => { const s = document.querySelector(`.fcard[data-id="${id}"] .sunball, .fcard[data-id="${id}"] .dial`); return s && s.getClientRects().length ? Juice.center(s) : null; };
     Juice.ignite(from, () => { const c = document.querySelector(`.fcard[data-id="${id}"]`); if (c) { c.classList.remove("ignite"); void c.offsetWidth; c.classList.add("ignite"); } }, target());
     this.toast("flame", `「${t.title}」 집중 시작`);
   },
@@ -261,6 +294,7 @@ const App = {
     const from = btn && btn.isConnected && btn.getClientRects().length ? Juice.center(btn) : this.moonAt(id);
     const ghost = row && !row.classList.contains("fcard") ? Juice.ghost(row) : null;
     this._hold++;
+    const before = Store.todayStats(), first = !Store.logOf(U.today()).d;
     const title = t.title, res = Store.completeTask(id); if (!res) { this._hold--; return; }
     Juice.playGhost(ghost);
     const sp = res.spawned ? res.spawned.id : null;
@@ -268,8 +302,15 @@ const App = {
     const s = Store.todayStats(), all = s.total > 0 && s.done === s.total;
     Juice.toRing(from, () => {
       this._hold = Math.max(0, this._hold - 1); this.renderHeader();
+      if (!all) this.milestone(before, first);
       if (all && !this._hold) { const n = Store.todayStats(); if (n.total && n.done === n.total) setTimeout(() => Juice.celebrate({ sub: `완료 ${n.done}개${Store.burnedToday() >= 60 ? ` · 집중 ${U.fmtDuration(Store.burnedToday())}` : ""}` }), 140); }
     });
+  },
+  /* 작은 축하: 하루 첫 완료로 연속 기록이 이어질 때 · 절반을 넘을 때 */
+  milestone(before, first) {
+    const s = Store.todayStats(), k = $("#progressBtn"), at = k && k.getClientRects().length ? Juice.center(k) : null;
+    if (first) { const n = Stats.streak().now; if (n >= 2) { this.toast("flame", `${n}일 연속 완료 중이에요`); return; } }
+    if (s.total >= 4 && before.done * 2 < before.total && s.done * 2 >= s.total && at) Juice.float(at.x, at.y - 14, "절반 넘었어요", "combo");
   },
   /* 내일로 미루기 (휴대폰에서 줄을 왼쪽으로 밀기) */
   postpone(id) {
@@ -325,12 +366,26 @@ const QuickAdd = {
       if (e.target.id === "qaDate") this.setDue(e.target.value || null);
       if (e.target.id === "qaTime") { this.time = e.target.value || null; if (this.time && !this.due) this.due = U.today(); this.paint(); }
     });
+    /* 휴대폰 칩 줄: 누르는 동안 입력칸 초점(키보드)을 뺏지 않는다 */
+    this.rows = $("#qaRows");
+    if (this.rows) {
+      this.rows.addEventListener("pointerdown", e => { if (e.target.closest(".qa-c") && document.activeElement === this.input) e.preventDefault(); });
+      this.rows.addEventListener("click", e => {
+        const c = e.target.closest(".qa-c"); if (!c) return;
+        if (c.dataset.qd === "pick") { this.toggle("date"); return; }
+        if ("qnew" in c.dataset) { this.closePops(); Modal.planet(null); return; }
+        if ("qd" in c.dataset) this.setDue(c.dataset.qd || null);
+        else if (c.dataset.qp) { this.planetId = c.dataset.qp; this.paint(); }
+        Juice.buzz("step");
+        if (this.isOpen()) this.input.focus({ preventScroll: true });
+      });
+    }
     this.refresh(); this.setDue(U.today());
   },
   mobile() { return innerWidth < 900; },
   isOpen() { return document.body.classList.contains("composing"); },
   open() {
-    if (App.tab === "universe" && !this.mobile()) App.setTab("today");
+    if ((App.tab === "universe" || App.tab === "stats") && !this.mobile()) App.setTab("today");
     if (this.mobile()) { document.body.classList.add("composing"); $("#composerScrim").hidden = false; }
     /* iOS는 누른 순간(같은 이벤트 안)에 초점을 줘야 키보드가 올라온다 */
     this.onTab(); this.input.focus({ preventScroll: true });
@@ -341,18 +396,19 @@ const QuickAdd = {
   /* 탭에 맞는 기본값: 오늘 탭은 오늘, 예정은 고른 날짜, 행성 화면은 그 행성 */
   onTab() {
     const tab = App.tab;
-    if (tab === "today") this.setDue(U.today());
+    if (tab === "today" || tab === "stats") this.setDue(U.today());
     else if (tab === "upcoming") this.setDue(Views.upMode === "cal" ? (Calendar.selected || U.today()) : (Views.upSel || U.addDays(U.today(), 1)));
     else this.setDue(null);
     if (tab === "planets" && Views.planetId) { this.planetId = Views.planetId; this.paint(); }
-    this.input.placeholder = this.mobile() ? "할 일을 적어 주세요" : tab === "upcoming" ? "할 일 추가  ·  #행성  !1  날짜는 오른쪽에서" : "할 일 추가  ·  #행성  !1  내일 오후 3시";
+    const w = word("cat");
+    this.input.placeholder = this.mobile() ? "할 일을 적어 주세요" : tab === "upcoming" ? `할 일 추가  ·  #${w}  !1  날짜는 오른쪽에서` : `할 일 추가  ·  #${w}  !1  내일 오후 3시`;
   },
   refresh() { const ps = Store.planets(); if (!ps.length) return; if (!ps.find(p => p.id === this.planetId)) this.planetId = ps[0].id; this.paint(); if (!this.popP.hidden) this.renderPlanets(); },
   setDue(d) { this.due = d; if (!d) this.time = null; this.paint(); },
   paint() {
     const pv = this.preview || {}, p = Store.planet(pv.planetId || this.planetId) || Store.planets()[0]; if (!p) return;
-    this.planetBtn.innerHTML = `${thumbImg(bodyKey(p), 28)}<span class="nm">${U.esc(p.name)}</span>${ico("chevDown", 16)}`;
-    this.planetBtn.setAttribute("aria-label", `${p.name}에 추가 · 행성 선택`);
+    this.planetBtn.innerHTML = `${catIcon(p, 28)}<span class="nm">${U.esc(p.name)}</span>${ico("chevDown", 16)}`;
+    this.planetBtn.setAttribute("aria-label", `${p.name}에 추가 · ${word("cat")} 선택`);
     const due = pv.due || this.due, time = pv.time || this.time;
     const txt = due ? `${U.relDate(due)}${time ? " " + U.fmtTime(time) : ""}` : "기한 없음";
     this.dateBtn.querySelector(".txt").textContent = txt; this.dateBtn.classList.toggle("on", !!due);
@@ -363,7 +419,24 @@ const QuickAdd = {
     this.prioBtn.setAttribute("aria-label", `우선순위: ${PRIO[pr].ko}`);
     this.form.classList.toggle("has-preview", !!this.preview);
     const hint = $("#cmdHint"); if (hint) hint.textContent = this.preview ? `${p.name} · ${pr ? PRIO[pr].ko + " 우선순위 · " : ""}${txt}에 추가됩니다` : "";
-    const line = $("#cmdHintLine"); if (line) line.textContent = this.preview ? `「${p.name}」 · ${txt}${pr ? ` · ${PRIO[pr].ko}` : ""}에 추가돼요` : "#행성 · !1 · 「내일 오후 3시」처럼 써도 알아들어요";
+    const line = $("#cmdHintLine"); if (line) line.textContent = this.preview ? `「${p.name}」 · ${txt}${pr ? ` · ${PRIO[pr].ko}` : ""}에 추가돼요` : `#${word("cat")} · !1 · 「내일 오후 3시」처럼 써도 알아들어요`;
+    this.renderRows(p.id, due);
+  },
+  /* 휴대폰: 날짜 · 목록을 한 번에 고르는 칩 두 줄 */
+  renderRows(pid, due) {
+    if (!this.rows) return;
+    if (!this.mobile()) { if (this.rows._h) { this.rows.innerHTML = ""; this.rows._h = ""; } return; }
+    const T = U.today(), w = U.parseDate(T).getDay(), opts = [["오늘", T], ["내일", U.addDays(T, 1)]];
+    const toSat = (6 - w + 7) % 7; if (toSat >= 2) opts.push(["주말", U.addDays(T, toSat)]);
+    let toMon = ((8 - w) % 7) || 7; if (toMon < 2) toMon += 7; opts.push(["다음 주", U.addDays(T, toMon)]);
+    const known = !due || opts.some(o => o[1] === due), d = due || "";
+    const chip = (lbl, attr, on, cls = "") => `<button type="button" class="qa-c ${cls} ${on ? "on" : ""}" ${attr} aria-pressed="${on}">${lbl}</button>`;
+    let h = `<div class="qa-row" role="group" aria-label="마감일">` + opts.map(([l, v]) => chip(l, `data-qd="${v}"`, d === v)).join("")
+      + chip(`${ico("calendar", 16)}${known ? "날짜" : U.relDate(due)}`, `data-qd="pick" aria-label="날짜 고르기"`, !known)
+      + chip("기한 없음", `data-qd=""`, !due) + `</div>`;
+    h += `<div class="qa-row" role="group" aria-label="${word("cat")}">` + Store.planets().map(p => chip(`${catIcon(p, 22)}${U.esc(p.name)}`, `data-qp="${p.id}"`, p.id === pid)).join("")
+      + chip(`${ico("plus", 16)}${word("newCat")}`, "data-qnew", false, "new") + `</div>`;
+    if (this.rows._h !== h) { this.rows.innerHTML = h; this.rows._h = h; }
   },
   live() { const q = U.parseQuick(this.input.value, Store.planets()); this.preview = q.planetId || q.due || q.time || q.priority ? { planetId: q.planetId, due: q.due, time: q.time, priority: q.priority } : null; this.paint(); },
   toggle(which) {
@@ -381,8 +454,8 @@ const QuickAdd = {
   },
   renderPrio() { this.popPr.innerHTML = `<div class="pop-title">우선순위 <span class="sub">입력창에 !1 !2 !3</span></div>` + PRIO_ORDER.map(p => `<button type="button" class="pop-item" data-p="${p}">${prioSvg(p, 18)}<span class="lbl">${PRIO[p].ko}</span>${p ? `<span class="sub">!${p}</span>` : ""}${(this.prio || 0) === p ? `<span class="chk">${ico("check", 18)}</span>` : ""}</button>`).join(""); },
   renderPlanets() {
-    this.popP.innerHTML = `<div class="pop-title">어느 행성에 넣을까요</div>` + Store.planets().map(p => `<button type="button" class="pop-item" data-pid="${p.id}">${thumbImg(bodyKey(p), 30)}<span class="lbl">${U.esc(p.name)}</span><span class="sub">${Store.tasksOf(p.id).filter(t => t.status !== "done").length}</span>${p.id === this.planetId ? `<span class="chk">${ico("check", 18)}</span>` : ""}</button>`).join("")
-      + `<div class="pop-sep"></div><button type="button" class="pop-item" data-new>${ico("plus", 20)}<span class="lbl">새 행성 만들기</span></button>`;
+    this.popP.innerHTML = `<div class="pop-title">${word("pickCat")}</div>` + Store.planets().map(p => `<button type="button" class="pop-item" data-pid="${p.id}">${catIcon(p, 30)}<span class="lbl">${U.esc(p.name)}</span><span class="sub">${Store.tasksOf(p.id).filter(t => t.status !== "done").length}</span>${p.id === this.planetId ? `<span class="chk">${ico("check", 18)}</span>` : ""}</button>`).join("")
+      + `<div class="pop-sep"></div><button type="button" class="pop-item" data-new>${ico("plus", 20)}<span class="lbl">${word("newCat")} 만들기</span></button>`;
   },
   renderDates() {
     const t = U.today(), opts = [["오늘", t], ["내일", U.addDays(t, 1)], ["모레", U.addDays(t, 2)], ["다음 주", U.addDays(t, 7)], ["기한 없음", ""]];
@@ -424,7 +497,7 @@ const Palette = {
     const hl = s => { if (!q) return U.esc(s); const i = s.toLowerCase().indexOf(q); return i < 0 ? U.esc(s) : U.esc(s.slice(0, i)) + "<mark>" + U.esc(s.slice(i, i + q.length)) + "</mark>" + U.esc(s.slice(i + q.length)); };
     this.list.innerHTML = list.length ? (q ? "" : `<div class="pop-title">오늘 남은 할 일</div>`) + list.map((t, i) => {
       const p = Store.planet(t.planetId);
-      return `<button type="button" class="pal-item ${i === this.idx ? "active" : ""}" data-id="${t.id}">${thumbImg(bodyKey(p), 28)}<span class="t ${t.status === "done" ? "done" : ""}">${hl(t.title)}</span><span class="m">${p ? U.esc(p.name) : ""}${t.due ? " · " + U.relDate(t.due) : ""}${t.status === "doing" ? " · 집중 중" : ""}</span></button>`;
+      return `<button type="button" class="pal-item ${i === this.idx ? "active" : ""}" data-id="${t.id}">${catIcon(p, 28)}<span class="t ${t.status === "done" ? "done" : ""}">${hl(t.title)}</span><span class="m">${p ? U.esc(p.name) : ""}${t.due ? " · " + U.relDate(t.due) : ""}${t.status === "doing" ? " · 집중 중" : ""}</span></button>`;
     }).join("") : `<div class="pal-empty">${q ? `「${U.esc(q)}」와 맞는 할 일이 없어요` : "오늘 남은 할 일이 없어요"}</div>`;
   },
   pick(id) { this.close(); App.openTask(id); },

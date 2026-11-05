@@ -49,7 +49,7 @@
   <aside class="side" id="side" aria-label="메뉴">
     <div class="side-brand"><svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="3.8" fill="#FF8A3D"/><ellipse cx="11" cy="11" rx="9.4" ry="4" transform="rotate(-24 11 11)" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>ORBIT</span></div>
     <nav class="side-nav" id="sideNav" aria-label="화면"></nav>
-    <div class="side-sec"><span>행성</span><button type="button" class="icon-btn sm" id="sideAddPlanet" aria-label="새 행성"><span data-ico="plus"></span></button></div>
+    <div class="side-sec"><span id="sideCatLbl">행성</span><button type="button" class="icon-btn sm" id="sideAddPlanet" aria-label="새 행성"><span data-ico="plus"></span></button></div>
     <div class="side-planets" id="sidePlanets"></div>
     <div class="side-foot">
       <button type="button" class="nav" id="sideSearch"><span data-ico="search"></span>검색<kbd>/</kbd></button>
@@ -71,6 +71,7 @@
     <form id="cmd" class="cmd" autocomplete="off" aria-label="할 일 추가">
       <div class="cmd-head"><span>할 일 추가</span><button type="button" class="ib sm plain cmd-x" id="cmdClose" aria-label="닫기"><span data-ico="x"></span></button></div>
       <input id="cmdInput" type="text" enterkeyhint="send" placeholder="새 할 일" aria-label="새 할 일">
+      <div class="qa-rows" id="qaRows"></div>
       <button type="button" class="cmd-planet" id="cmdPlanet" aria-label="행성 선택" aria-expanded="false" aria-controls="popPlanet"></button>
       <button type="button" class="cmd-chip prio" id="cmdPrio" aria-label="우선순위" aria-expanded="false" aria-controls="popPrio"></button>
       <button type="button" class="cmd-chip" id="cmdDate" aria-label="마감일" aria-expanded="false" aria-controls="popDate"><span data-ico="calendar"></span><span class="txt">오늘</span></button>
@@ -106,6 +107,7 @@
         </div>
       </section>
       <section class="view" id="vPlanets" data-tab="planets" aria-label="행성" hidden></section>
+      <section class="view" id="vStats" data-tab="stats" aria-label="기록" hidden></section>
       <section class="view universe force-dark" id="vUniverse" data-tab="universe" aria-label="우주" hidden>
         <div id="stage" aria-label="우주 할 일 지도">
           <canvas id="gl" aria-hidden="true"></canvas>
@@ -177,6 +179,7 @@
 <script src="js/calsync.js"></script>
 <script src="js/gcal.js"></script>
 <script src="js/views.js"></script>
+<script src="js/stats.js"></script>
 <script src="js/focus.js"></script>
 <script src="js/native.js"></script>
 <script src="js/juice.js"></script>

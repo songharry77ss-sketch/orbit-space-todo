@@ -25,6 +25,12 @@ const Store = {
     state.tasks.forEach(t => { if (t.priority == null) t.priority = t.important ? 1 : 0; delete t.important; });
     const cutoff = Date.now() - 60 * 86400000;
     state.tasks = state.tasks.filter(t => !(t.status === "done" && t.completedAt && t.completedAt < cutoff));
+    /* 기록: 날짜별 완료 수(d)와 집중 초(f). 처음이면 남아 있는 완료 기록으로 채운다 */
+    if (!state.log || typeof state.log !== "object" || Array.isArray(state.log)) state.log = {};
+    if (!state.logV) {
+      state.tasks.forEach(t => { if (t.status === "done" && t.completedAt) { const k = U.dateStr(new Date(t.completedAt)), e = state.log[k] || (state.log[k] = { d: 0, f: 0 }); e.d++; e.f += Math.round(t.burnSeconds || 0); } });
+      state.logV = 1;
+    }
     return state;
   },
   fresh() {
@@ -38,6 +44,12 @@ const Store = {
   on(fn) { this.listeners.push(fn); },
   emit(detail = {}) { this.save(); this.listeners.forEach(fn => fn(detail)); },
   setSetting(k, v) { this.state.settings[k] = v; this.save(); },
+  /* 기록 더하기 (날짜 · 완료 수 · 집중 초) */
+  logAdd(day, d, f) {
+    const L = this.state.log || (this.state.log = {}), e = L[day] || (L[day] = { d: 0, f: 0 });
+    e.d = Math.max(0, (e.d || 0) + d); e.f = Math.max(0, Math.round((e.f || 0) + f));
+  },
+  logOf(day) { const e = (this.state.log || {})[day]; return e ? { d: e.d || 0, f: e.f || 0 } : { d: 0, f: 0 }; },
 
   /* ── 조회 ── */
   planets() { return [...this.state.planets].sort((a, b) => a.order - b.order); },
@@ -105,7 +117,7 @@ const Store = {
     const prev = this.planets().map(p => p.id);
     if (!this.setPlanetOrder(ids)) return false;
     const p = this.planet(movedId), i = this.planets().findIndex(x => x.id === movedId);
-    if (typeof App !== "undefined") App.toast("orbit", p ? `「${p.name}」 행성을 ${i + 1}번째 자리로 옮겼어요` : "행성 순서를 바꿨어요", () => this.setPlanetOrder(prev));
+    if (typeof App !== "undefined") App.toast("orbit", p ? `「${p.name}」 ${typeof word === "function" ? word("cat") : "행성"}을 ${i + 1}번째 자리로 옮겼어요` : "순서를 바꿨어요", () => this.setPlanetOrder(prev));
     return true;
   },
   removePlanet(id, moveToId) {
@@ -139,7 +151,7 @@ const Store = {
   startTask(id) {
     const t = this.task(id); if (!t || t.status === "doing") return;
     this.touchRecurrence(t);
-    if (t.status === "done") { t.completedAt = null; }
+    if (t.status === "done") { if (t.completedAt) this.logAdd(U.dateStr(new Date(t.completedAt)), -1, 0); t.completedAt = null; }
     t.status = "doing"; t.startedAt = Date.now();
     if (!t.myDay) t.myDay = U.today();
     this.state.settings.ignited = true;
@@ -148,15 +160,17 @@ const Store = {
   stopTask(id) {
     const t = this.task(id); if (!t || t.status !== "doing") return;
     this.touchRecurrence(t);
-    t.burnSeconds = (t.burnSeconds || 0) + (Date.now() - (t.startedAt || Date.now())) / 1000;
+    const sec = (Date.now() - (t.startedAt || Date.now())) / 1000;
+    t.burnSeconds = (t.burnSeconds || 0) + sec; this.logAdd(U.today(), 0, sec);
     t.status = "todo"; t.startedAt = null;
     this.emit({ type: "task-stop", id });
   },
   completeTask(id) {
     const t = this.task(id); if (!t || t.status === "done") return null;
     this.touchRecurrence(t);
-    if (t.status === "doing") t.burnSeconds = (t.burnSeconds || 0) + (Date.now() - (t.startedAt || Date.now())) / 1000;
-    t.status = "done"; t.startedAt = null; t.completedAt = Date.now();
+    const sec = t.status === "doing" ? (Date.now() - (t.startedAt || Date.now())) / 1000 : 0;
+    if (sec) t.burnSeconds = (t.burnSeconds || 0) + sec;
+    t.status = "done"; t.startedAt = null; t.completedAt = Date.now(); this.logAdd(U.today(), 1, sec);
     let spawned = null;
     if (t.repeat && t.repeat !== "none") {
       const base = t.due || U.today();
@@ -184,6 +198,7 @@ const Store = {
   uncompleteTask(id, spawnedId) {
     const t = this.task(id); if (!t) return;
     this.touchRecurrence(t);
+    if (t.status === "done" && t.completedAt) this.logAdd(U.dateStr(new Date(t.completedAt)), -1, 0);
     t.status = "todo"; t.completedAt = null;
     /* 사용자가 수정하거나 집중·완료한 다음 회차는 실행 취소로 지우지 않는다. */
     this.state.tasks = this.state.tasks.filter(x => !(x.parentId === id && (!spawnedId || x.id === spawnedId) && !x.recurrenceTouched && x.recurrenceSnapshot && x.recurrenceSnapshot === this.recurrenceSignature(x) && !this.state.tasks.some(child => child.parentId === x.id)));
@@ -245,5 +260,13 @@ Store.seed = function () {
     K(hobby, "사진 정리"),
     K(hobby, "책 『코스모스』 읽기", { due: d(7) }),
   ];
-  return { planets: [work, study, fit, life, hobby], tasks, settings: { view: "today", hintSeen: false, demoMode: true } };
+  /* 둘러보기용 지난 기록(최근 10주): 평일엔 3~7개, 주말엔 0~3개 */
+  const log = {};
+  for (let k = 70; k >= 1; k--) {
+    const ds = d(-k), wd = U.parseDate(ds).getDay(), r = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;
+    const n = wd === 0 || wd === 6 ? Math.floor(r * 4) : 3 + Math.floor(r * 5);
+    if (n && !(k > 20 && r < 0.12)) log[ds] = { d: n, f: n * Math.round(600 + r * 900) };
+  }
+  log[T] = { d: 1, f: 420 };
+  return { planets: [work, study, fit, life, hobby], tasks, log, logV: 1, settings: { view: "today", hintSeen: false, demoMode: true } };
 };

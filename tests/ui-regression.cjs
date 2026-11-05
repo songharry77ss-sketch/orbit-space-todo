@@ -2,7 +2,8 @@
    실행: 로컬 서버를 띄운 뒤  node tests/ui-regression.cjs [http://127.0.0.1:8080/]
    - 글자 대비 검사: 주요 화면(다크 · 라이트)의 보이는 글자 전부가 WCAG 기준(본문 4.5:1, 큰 글자 3:1) 이상인지
    - 휴대폰에서 오늘 할 일이 스크롤 없이 보이는지, 좁은 화면에서 가로로 넘치지 않는지
-   - 추가 · 완료 · 밀어서 완료/내일로 · 집중 · 상세 편집 · 예정 · 행성 · 설정 · 검색 · 우주 탭이 동작하는지 */
+   - 추가 · 완료 · 밀어서 완료/내일로 · 집중 · 상세 편집 · 예정 · 행성 · 설정 · 검색 · 우주 탭이 동작하는지
+   - 밝은 테마(하늘 · 민트 · 종이)와 기록 탭: 모든 화면의 글자 대비 · 탭 구성 · 칩으로 추가 · 완료 기록 */
 "use strict";
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -219,10 +220,76 @@ async function touchSwipe(page, sel, dx) {
       allErrors.push(...errors); await ctx.close();
     }
 
+    /* ── 기록 탭 (우주 테마 · 다크/라이트) ── */
+    for (const scheme of ["dark", "light"]) {
+      const { ctx, page, errors } = await fresh(browser, PHONE, scheme);
+      check(await page.evaluate(() => [...document.querySelectorAll("#tabbar [data-tab]")].map(b => b.dataset.tab).join() === "today,upcoming,planets,universe,stats"), `우주 테마(${scheme}): 아래 탭 5개(오늘 · 예정 · 행성 · 우주 · 기록)`);
+      await page.click('#tabbar [data-tab="stats"]'); await pause(400);
+      check(await page.evaluate(() => !document.getElementById("vStats").hidden && document.querySelectorAll(".st-bar").length === 7 && document.querySelectorAll(".st-grid i").length === 84 && /\d+일 연속/.test(document.querySelector(".st-hero").textContent)), `기록 탭(${scheme}): 연속 기록 · 7일 막대 · 12주 칸`);
+      await audit(page, `기록 · ${scheme}`, "#vStats");
+      allErrors.push(...errors); await ctx.close();
+    }
+
+    /* ── 밝은 테마: 하늘 · 민트 · 종이 ── */
+    for (const sk of ["sky", "mint", "paper"]) {
+      const { ctx, page, errors } = await fresh(browser, PHONE, "dark");
+      await page.click("#settingsBtn"); await pause(300);
+      await page.click(`#mSkin [data-skin="${sk}"]`); await pause(300);
+      check(await page.evaluate(s => { const r = document.documentElement; return r.dataset.skin === s && r.dataset.theme === "light" && r.classList.contains("bright") && !document.getElementById("mTheme") && document.querySelector(`#mSkin [data-skin="${s}"]`).getAttribute("aria-checked") === "true"; }, sk), `${sk}: 설정에서 고르면 기기가 다크여도 밝은 테마로 바뀐다`);
+      await audit(page, `${sk} 설정`, "#modal");
+      await page.keyboard.press("Escape"); await pause(200);
+      check(await page.evaluate(() => [...document.querySelectorAll("#tabbar [data-tab]")].map(b => b.textContent).join() === "오늘,예정,목록,기록" && !document.querySelector("#vToday img.thumb, #vToday .tk-m img") && !!document.querySelector("#vToday .cat-dot, #vToday .cat-ic")), `${sk}: 우주 탭 없이 오늘 · 예정 · 목록 · 기록, 카테고리는 색 배지`);
+      await audit(page, `${sk} 오늘`);
+      // 칩으로 날짜 · 목록 고르기
+      await page.click("#fab"); await pause(350);
+      await page.click('#qaRows [data-qd]:nth-child(2)'); await pause(80);
+      const pid = await page.evaluate(() => Store.planets()[2].id);
+      await page.click(`#qaRows [data-qp="${pid}"]`); await pause(80);
+      check(await page.evaluate(id => QuickAdd.due === U.addDays(U.today(), 1) && QuickAdd.planetId === id && document.activeElement.id === "cmdInput", pid), `${sk}: 추가 시트의 칩 한 번으로 내일 · 목록을 고르고 입력칸 초점은 그대로`);
+      await audit(page, `${sk} 추가 시트`, "#cmd");
+      await page.type("#cmdInput", "칩으로 추가"); await page.keyboard.press("Enter"); await pause(300);
+      check(await page.evaluate(id => { const t = Store.tasks().find(x => x.title === "칩으로 추가"); return t && t.planetId === id && t.due === U.addDays(U.today(), 1); }, pid), `${sk}: 칩으로 고른 날짜 · 목록으로 추가된다`);
+      await page.keyboard.press("Escape"); await pause(200);
+      // 완료 → 진행 막대 · 기록
+      const d0 = await page.evaluate(() => Store.logOf(U.today()).d);
+      await page.click("#vToday .tk.todo .ck"); await pause(1400);
+      check(await page.evaluate(d => Store.logOf(U.today()).d === d + 1 && !!document.querySelector("#viewSub .daybar #progressBtn"), d0), `${sk}: 완료하면 오늘 기록이 늘고 진행 막대가 보인다`);
+      // 목록 · 목록 상세 · 기록 · 집중
+      await page.click('#tabbar [data-tab="planets"]'); await pause(300);
+      check(await page.evaluate(() => document.getElementById("viewTitle").textContent === "목록" && document.querySelectorAll("#plGroup .pl .cat-ic").length === Store.planets().length), `${sk}: 목록 탭은 색 배지와 「목록」 낱말`);
+      await audit(page, `${sk} 목록`, "#vPlanets");
+      await page.click("#plGroup .pl"); await pause(300);
+      await audit(page, `${sk} 목록 상세`, "#vPlanets");
+      await page.click('#tabbar [data-tab="stats"]'); await pause(400);
+      await audit(page, `${sk} 기록`, "#vStats");
+      const fid = await page.evaluate(() => { App.setTab("today"); const t = Store.todayTasks().find(x => x.status === "todo"); App.startTask(t.id); return t.id; }); await pause(900);
+      check(await page.evaluate(id => !!document.querySelector(`.fcard[data-id="${id}"] .dial`) && !document.querySelector(".fcard .sunball"), fid), `${sk}: 집중 카드는 태양 대신 25분 다이얼`);
+      await page.evaluate(id => Focus.open(id), fid); await pause(400);
+      check(await page.evaluate(() => !document.getElementById("focusScreen").classList.contains("force-dark") && !!document.querySelector("#focusScreen .dial.big")), `${sk}: 집중 화면도 밝게 · 큰 다이얼`);
+      await audit(page, `${sk} 집중 화면`, "#focusScreen");
+      await page.evaluate(() => Focus.close());
+      await page.evaluate(id => App.openTask(id), fid); await pause(350);
+      await audit(page, `${sk} 상세`, "#sheet");
+      await page.screenshot({ path: path.join(shots, `skin-${sk}.png`) });
+      allErrors.push(...errors); await ctx.close();
+    }
+    /* 테마를 우주로 되돌리면 우주 탭이 돌아온다 · 데스크톱 밝은 테마 */
+    {
+      const { ctx, page, errors } = await fresh(browser, DESK, "light");
+      await page.evaluate(() => { Store.setSetting("skin", "paper"); App.applyTheme(); App.setTab("today"); }); await pause(300);
+      await audit(page, "종이 데스크톱 오늘");
+      await page.keyboard.press("4"); await pause(300);
+      check(await page.evaluate(() => App.tab === "stats"), "밝은 테마에서 숫자 키 4는 기록 탭");
+      await audit(page, "종이 데스크톱 기록", "#vStats");
+      await page.evaluate(() => { Store.setSetting("skin", "orbit"); App.applyTheme(); }); await pause(300);
+      check(await page.evaluate(() => document.documentElement.dataset.skin === "orbit" && !document.documentElement.classList.contains("bright") && [...document.querySelectorAll("#sideNav [data-tab]")].some(b => b.dataset.tab === "universe") && !!document.querySelector("#sidePlanets img")), "우주 테마로 돌아오면 우주 탭과 행성 사진이 돌아온다");
+      allErrors.push(...errors); await ctx.close();
+    }
+
     /* ── 좁은 화면: 가로 넘침 없음 ── */
     for (const [w, h] of [[320, 640], [360, 740], [390, 844], [820, 1180]]) {
       const { ctx, page, errors } = await fresh(browser, { width: w, height: h, isMobile: true, hasTouch: true }, "dark");
-      for (const tab of ["today", "upcoming", "planets"]) {
+      for (const tab of ["today", "upcoming", "planets", "stats"]) {
         await page.evaluate(t => App.setTab(t), tab); await pause(150);
         const ok = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(".view:not([hidden])")].every(v => v.scrollWidth <= v.clientWidth + 1));
         check(ok, `${w}×${h} ${tab}: 가로로 넘치지 않는다`);

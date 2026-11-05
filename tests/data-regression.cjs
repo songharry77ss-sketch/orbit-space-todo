@@ -211,4 +211,27 @@ for (const [repeat, due, expected] of [["weekdays", "2026-10-23", "2026-10-26"],
   });
 }
 
+test("completion log counts completes, undo and focus time per day", () => {
+  const { Store, advance } = setup();
+  const task = Store.addTask({ title: "기록 테스트", due: "2026-10-23" });
+  Store.startTask(task.id); advance(90 * 1000); Store.stopTask(task.id);
+  assert.equal(Store.logOf("2026-10-23").f, 90);
+  Store.startTask(task.id); advance(30 * 1000); Store.completeTask(task.id);
+  assert.equal(JSON.stringify(Store.logOf("2026-10-23")), JSON.stringify({ d: 1, f: 120 }));
+  Store.uncompleteTask(task.id);
+  assert.equal(Store.logOf("2026-10-23").d, 0);
+  Store.completeTask(task.id); Store.startTask(task.id);
+  assert.equal(Store.logOf("2026-10-23").d, 0, "다시 시작하면 완료 기록에서 빠진다");
+});
+
+test("old data without a log is backfilled once from done tasks", () => {
+  const done = new Date(2026, 9, 21, 9).getTime();
+  const { Store } = setup({ planets: [{ id: "p", name: "업무", body: "earth", order: 0 }], tasks: [{ id: "a", title: "끝낸 일", planetId: "p", status: "done", completedAt: done, burnSeconds: 300, steps: [] }, { id: "b", title: "남은 일", planetId: "p", status: "todo", steps: [] }], settings: {} });
+  assert.equal(JSON.stringify(Store.logOf("2026-10-21")), JSON.stringify({ d: 1, f: 300 }));
+  assert.equal(Store.state.logV, 1);
+  Store.state.tasks.push({ id: "c", title: "나중", planetId: "p", status: "done", completedAt: done, burnSeconds: 0, steps: [] });
+  Store.state = Store.normalize(Store.state);
+  assert.equal(Store.logOf("2026-10-21").d, 1, "한 번 채운 뒤에는 다시 세지 않는다");
+});
+
 console.log(`${passed} data regression checks passed.`);

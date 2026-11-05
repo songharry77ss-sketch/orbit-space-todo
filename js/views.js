@@ -17,6 +17,7 @@ const Views = {
       v.addEventListener("keydown", e => this.onKey(e));
       v.addEventListener("pointerdown", e => Swipe.start(e));
     }
+    Stats.init();
     $("#upMode").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) this.setUpMode(b.dataset.mode); });
     let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => this.fit(), 120); });
   },
@@ -24,7 +25,7 @@ const Views = {
   /* ── 공통 조각 ── */
   meta(t, o = {}) {
     const p = Store.planet(t.planetId), doing = t.status === "doing", done = t.status === "done", late = Store.isOverdue(t), e = U.esc, bits = [];
-    if (o.planet !== false && p) bits.push(`<span>${thumbImg(bodyKey(p), 16)}${e(p.name)}</span>`);
+    if (o.planet !== false && p) bits.push(`<span>${catIcon(p, 16)}${e(p.name)}</span>`);
     if (doing) bits.push(`<span class="hot">${ico("flame", 14)}<span data-live="${t.id}">${U.fmtClock(Store.burned(t))}</span></span>`);
     if (t.due && o.due !== false) { const r = U.relDate(t.due); bits.push(`<span class="${late ? "late" : ""}">${late && !r.includes("지남") ? r + " · 지남" : r}${t.time ? " " + U.fmtTime(t.time) : ""}</span>`); }
     else if (t.time) bits.push(`<span>${U.fmtTime(t.time)}</span>`);
@@ -39,7 +40,7 @@ const Views = {
     const right = o.right != null ? o.right : done ? "" : `<button type="button" class="tk-go ${doing ? "on" : ""}" data-act="fire" aria-label="${doing ? "집중 멈추기" : "집중 시작"}" title="${doing ? "집중 멈추기" : "집중 시작"}">${ico(doing ? "pause" : "flame", 21)}</button>`;
     return `<div class="tk ${t.status} ${key ? "has-key" : ""} ${Panel.mode === "task" && Panel.id === t.id ? "active" : ""}" data-task="${t.id}" tabindex="0">
       <button type="button" class="ck ${done ? "on" : "p" + pr}" data-act="check" aria-label="「${e(t.title)}」 ${done ? "완료 취소" : "완료"}">${ico("check", 15)}</button>
-      <div class="tk-b"><div class="tk-t">${e(t.title)}</div>${meta ? `<div class="tk-m">${meta}</div>` : ""}</div>${right}</div>`;
+      <div class="tk-b"><div class="tk-t"><span>${e(t.title)}</span></div>${meta ? `<div class="tk-m">${meta}</div>` : ""}</div>${right}</div>`;
   },
   group(list, o) { return list.length ? `<div class="group">${list.map(t => this.row(t, o)).join("")}</div>` : ""; },
   sec(title, n, cls = "", extra = "") { return `<div class="sec-h ${cls}">${title}${n != null ? `<span class="n">${n}</span>` : ""}${extra}</div>`; },
@@ -55,6 +56,7 @@ const Views = {
     if (tab === "today") this.renderToday();
     else if (tab === "upcoming") this.renderUpcoming();
     else if (tab === "planets") this.renderPlanets();
+    else if (tab === "stats") Stats.render();
     App.renderSide();
   },
   keepScroll(v, fn) { const y = v.scrollTop; fn(); v.scrollTop = y; },
@@ -146,31 +148,31 @@ const Views = {
     if (this.planetId) return this.renderPlanet();
     const v = this.el.planets, ps = Store.planets(), open = Store.tasks().filter(t => t.status !== "done");
     let h = `<div class="view-in"><button type="button" class="all-row" data-act="all"><span class="ico-box">${ico("list", 24)}</span>모든 할 일<span class="n">${open.length}</span>${ico("chevRight", 20, "chev")}</button>`;
-    h += this.sec("행성", ps.length, "", ps.length > 1 ? `<span class="n" style="margin-left:auto;font-family:var(--f-ui);font-size:13px">손잡이를 끌어 순서 바꾸기</span>` : "");
+    h += this.sec(word("cat"), ps.length, "", ps.length > 1 ? `<span class="n" style="margin-left:auto;font-family:var(--f-ui);font-size:13px">손잡이를 끌어 순서 바꾸기</span>` : "");
     h += `<div class="group" id="plGroup">${ps.map(p => {
       const list = Store.tasksOf(p.id), rest = list.filter(t => t.status !== "done").length, today = list.filter(t => t.status !== "done" && Store.isTodayTask(t)).length, dn = list.filter(t => t.status === "done").length;
       const pct = list.length ? Math.round(dn / list.length * 100) : 0;
-      return `<div class="pl" data-pid="${p.id}" data-id="${p.id}" tabindex="0" role="button" aria-label="${U.esc(p.name)}, 남은 할 일 ${rest}개">${thumbImg(bodyKey(p), 46)}<div class="tk-b"><div class="tk-t">${U.esc(p.name)}</div><div class="tk-m">남은 일 ${rest}<span class="dot">·</span>오늘 ${today}${dn ? `<span class="dot">·</span>완료 ${dn}` : ""}</div><div class="pbar" style="--c:${pColor(p)}"><i style="--w:${pct}%"></i></div></div>${ps.length > 1 ? `<span class="grip" aria-hidden="true">${ico("grip", 22)}</span>` : ""}</div>`;
-    }).join("")}</div><button type="button" class="new-row" data-act="new-planet">${ico("plus", 20)}새 행성</button></div>`;
+      return `<div class="pl" data-pid="${p.id}" data-id="${p.id}" tabindex="0" role="button" aria-label="${U.esc(p.name)}, 남은 할 일 ${rest}개">${catIcon(p, 46)}<div class="tk-b"><div class="tk-t">${U.esc(p.name)}</div><div class="tk-m">남은 일 ${rest}<span class="dot">·</span>오늘 ${today}${dn ? `<span class="dot">·</span>완료 ${dn}` : ""}</div><div class="pbar" style="--c:${catColor(p)}"><i style="--w:${pct}%"></i></div></div>${ps.length > 1 ? `<span class="grip" aria-hidden="true">${ico("grip", 22)}</span>` : ""}</div>`;
+    }).join("")}</div><button type="button" class="new-row" data-act="new-planet">${ico("plus", 20)}${word("newCat")}</button></div>`;
     this.keepScroll(v, () => { v.innerHTML = h; });
     const g = v.querySelector("#plGroup");
     if (g && ps.length > 1) sortable(g, { item: ".pl", handle: ".pl", touchHandle: ".grip", onDrop: (ids, id) => { Store.reorderPlanets(ids, id); } });
   },
   renderPlanet() {
-    const v = this.el.planets, p = Store.planet(this.planetId), b = bodyOf(p), list = Store.tasksOf(p.id);
+    const v = this.el.planets, p = Store.planet(this.planetId), b = bodyOf(p), list = Store.tasksOf(p.id), orbit = skin() === "orbit", pc = catColor(p);
     const doing = list.filter(t => t.status === "doing"), todo = list.filter(t => t.status === "todo"), done = list.filter(t => t.status === "done").sort((a, b) => b.completedAt - a.completedAt);
     const pct = list.length ? Math.round(done.length / list.length * 100) : 0;
-    let h = `<div class="view-in"><div class="p-hero" style="--c:${b.color}">${thumbImg(bodyKey(p), 72)}<div class="info"><div class="en">${b.en.toUpperCase()} · ${b.ko}</div><div class="sub">남은 일 ${todo.length + doing.length}개 · 완료 ${done.length}개</div><div class="pbar" style="--c:${b.color}"><i style="--w:${pct}%"></i></div></div><button type="button" class="ib" data-act="edit-planet" aria-label="행성 편집">${ico("edit", 20)}</button></div>`;
+    let h = `<div class="view-in"><div class="p-hero" style="--c:${pc}">${catIcon(p, orbit ? 72 : 56)}<div class="info">${orbit ? `<div class="en">${b.en.toUpperCase()} · ${b.ko}</div>` : ""}<div class="sub">남은 일 ${todo.length + doing.length}개 · 완료 ${done.length}개 · ${pct}%</div><div class="pbar" style="--c:${pc}"><i style="--w:${pct}%"></i></div></div><button type="button" class="ib" data-act="edit-planet" aria-label="${word("catEdit")}">${ico("edit", 20)}</button></div>`;
     h += `<label class="mini-add">${ico("plus", 20)}<input type="text" class="mini-input" data-planet="${p.id}" placeholder="${U.esc(p.name)}에 할 일 추가" aria-label="${U.esc(p.name)}에 할 일 추가" enterkeyhint="send"></label>`;
     if (doing.length) h += this.sec("집중 중", doing.length, "fire") + this.group(doing, { planet: false });
     if (todo.length) h += this.sec("할 일", todo.length) + this.group(todo, { planet: false });
-    if (!list.length) h += `<div class="empty">${thumbImg(bodyKey(p), 40)}<b>아직 할 일이 없어요</b>위 칸에 적으면 이 행성의 위성이 돼요</div>`;
+    if (!list.length) h += `<div class="empty">${catIcon(p, 40)}<b>아직 할 일이 없어요</b>${orbit ? "위 칸에 적으면 이 행성의 위성이 돼요" : "위 칸에 적으면 이 목록에 모여요"}</div>`;
     h += this.doneSec(done, { planet: false }) + `</div>`;
     this.keepScroll(v, () => { v.innerHTML = h; });
   },
   allGroups() {
     const today = U.today(), d = n => U.addDays(today, n), diff = t => (t.due ? U.diffDays(today, t.due) : null);
-    if (this.allGroup === "planet") return Store.planets().map(p => ({ title: `${thumbImg(bodyKey(p), 20)}${U.esc(p.name)}`, test: t => t.planetId === p.id, o: { planet: false } }));
+    if (this.allGroup === "planet") return Store.planets().map(p => ({ title: `${catIcon(p, 20)}${U.esc(p.name)}`, test: t => t.planetId === p.id, o: { planet: false } }));
     if (this.allGroup === "priority") return PRIO_ORDER.map(v => ({ title: `${prioSvg(v, 16)}${v ? PRIO[v].ko : "우선순위 미정"}`, test: t => (t.priority || 0) === v }));
     return [
       { title: "지난 일", cls: "bad", test: t => !!t.due && t.due < today },
@@ -187,7 +189,7 @@ const Views = {
     const pass = t => f === "done" ? t.status === "done" : t.status !== "done" && (f === "open" || (f === "high" && t.priority === 1) || (f === "late" && Store.isOverdue(t)) || (f === "nodue" && !t.due));
     const list = Store.tasks().filter(pass);
     let h = `<div class="view-in"><div class="filters" role="group" aria-label="거르기">${FIL.map(([k, l]) => `<button type="button" class="${f === k ? "on" : ""}" data-act="filter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>`;
-    h += `<div class="up-tools"><div class="seg" role="tablist" aria-label="묶는 기준">${[["planet", "행성별"], ["priority", "우선순위별"], ["due", "기한별"]].map(([k, l]) => `<button type="button" class="${this.allGroup === k ? "on" : ""}" data-act="group" data-g="${k}" role="tab" aria-selected="${this.allGroup === k}">${l}</button>`).join("")}</div></div>`;
+    h += `<div class="up-tools"><div class="seg" role="tablist" aria-label="묶는 기준">${[["planet", `${word("cat")}별`], ["priority", "우선순위별"], ["due", "기한별"]].map(([k, l]) => `<button type="button" class="${this.allGroup === k ? "on" : ""}" data-act="group" data-g="${k}" role="tab" aria-selected="${this.allGroup === k}">${l}</button>`).join("")}</div></div>`;
     if (!list.length) h += `<div class="empty">${ico("check", 28)}<b>해당하는 할 일이 없어요</b></div>`;
     for (const g of this.allGroups()) {
       const items = list.filter(g.test).sort((a, b) => ((a.status === "done") - (b.status === "done")) || Store.sortTasks(a, b));
@@ -239,6 +241,7 @@ const Views = {
   tick() {
     const tab = App.tab, v = this.el[tab]; if (!v) return;
     v.querySelectorAll("[data-live]").forEach(el => { const t = Store.task(el.dataset.live); if (t) el.textContent = U.fmtClock(Store.burned(t)); });
+    Focus.dials(v);
   },
 };
 
