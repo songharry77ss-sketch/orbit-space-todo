@@ -10,7 +10,7 @@ const HOME = process.env.USERPROFILE || "C:\Users\opqrt";
 const PROJECT = path.join(HOME, "orbit-android");
 const KEYDIR = path.join(HOME, "Desktop", "ORBIT-app-keys");
 const KEYSTORE = path.join(KEYDIR, "orbit-upload.keystore"), KEYINFO = path.join(KEYDIR, "keystore-info.json");
-const MANIFEST_URL = "https://orbit-space-todo.vercel.app/manifest.webmanifest";
+const MANIFEST_URL = "https://orbit.craving.win/manifest.webmanifest";
 const log = new ConsoleLog("orbit");
 const cfg = JSON.parse(fs.readFileSync(path.join(HOME, ".bubblewrap", "config.json"), "utf8"));
 const config = new Config(cfg.jdkPath, cfg.androidSdkPath);
@@ -37,9 +37,9 @@ async function init() {
   const m = await TwaManifest.fromWebManifest(MANIFEST_URL);
   Object.assign(m, {
     packageId: "com.craving.orbit", name: "ORBIT 우주 할 일", launcherName: "ORBIT",
-    host: "orbit-space-todo.vercel.app", startUrl: "/", display: "standalone", orientation: "default",
+    host: "orbit.craving.win", startUrl: "/", display: "standalone", orientation: "default",
     themeColor: m.themeColor, navigationColor: m.navigationColor, backgroundColor: m.backgroundColor,
-    enableNotifications: false, fallbackType: "customtabs", appVersionName: "1.0.0", appVersionCode: 1,
+    enableNotifications: false, fallbackType: "customtabs", appVersionName: "1.0.1", appVersionCode: 2,
     signingKey: { path: KEYSTORE, alias: k.alias }, minSdkVersion: 24, isChromeOSOnly: false, isMetaQuest: false,
   });
   if (fs.existsSync(PROJECT)) fs.rmSync(PROJECT, { recursive: true, force: true });

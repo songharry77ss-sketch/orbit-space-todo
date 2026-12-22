@@ -3,7 +3,7 @@
 "use strict";
 const path = require("path"), fs = require("fs");
 const puppeteer = require(path.join(__dirname, "..", "android", "tools", "node_modules", "puppeteer-core"));
-const URL = process.env.ORBIT_URL || "https://orbit-space-todo.vercel.app/";
+const URL = process.env.ORBIT_URL || "https://orbit.craving.win/";
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const HIDE = "#toasts,.toasts,#coach,.coach{display:none!important}";
 const SCENES = [

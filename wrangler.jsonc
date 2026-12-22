@@ -1,0 +1,15 @@
+{
+  // ORBIT 화면(정적 파일만). 2026-12-22 Vercel 정지로 옮김. 배포: npx wrangler deploy
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "orbit",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    // 주소에 .html 을 그대로 둔다(스토어 링크·서비스 워커 캐시가 index.html 을 그대로 부른다). "/" 는 _redirects 가 맡는다
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "routes": [{ "pattern": "orbit.craving.win", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

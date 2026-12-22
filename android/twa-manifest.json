@@ -1,6 +1,6 @@
 {
   "packageId": "com.craving.orbit",
-  "host": "orbit-space-todo.vercel.app",
+  "host": "orbit.craving.win",
   "name": "ORBIT 우주 할 일",
   "launcherName": "ORBIT",
   "display": "standalone",
@@ -13,18 +13,18 @@
   "backgroundColor": "#04050B",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://orbit-space-todo.vercel.app/icons/icon.svg",
-  "maskableIconUrl": "https://orbit-space-todo.vercel.app/icons/icon-maskable-512.png",
+  "iconUrl": "https://orbit.craving.win/icons/icon.svg",
+  "maskableIconUrl": "https://orbit.craving.win/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "C:\\Users\\opqrt\\Desktop\\ORBIT-app-keys\\orbit-upload.keystore",
     "alias": "orbit"
   },
-  "appVersionName": "1.0.0",
-  "appVersionCode": 1,
+  "appVersionName": "1.0.1",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "unknown",
-  "webManifestUrl": "https://orbit-space-todo.vercel.app/manifest.webmanifest",
+  "webManifestUrl": "https://orbit.craving.win/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,7 +33,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://orbit-space-todo.vercel.app/",
+  "fullScopeUrl": "https://orbit.craving.win/",
   "minSdkVersion": 24,
   "orientation": "default",
   "fingerprints": [],
@@ -43,5 +43,5 @@
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersion": "1.0.0"
+  "appVersion": "1.0.1"
 }
