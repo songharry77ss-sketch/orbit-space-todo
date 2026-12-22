@@ -2,7 +2,7 @@
   "expo": {
     "name": "ORBIT",
     "slug": "orbit-space-todo",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -17,6 +17,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "WKAppBoundDomains": [
+          "orbit.craving.win",
           "orbit-space-todo.vercel.app"
         ],
         "CFBundleDevelopmentRegion": "ko",

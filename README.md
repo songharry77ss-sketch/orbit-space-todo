@@ -2,7 +2,7 @@
 
 할 일 목록이 주인공인 투두리스트입니다. 행성은 카테고리, 할 일은 그 행성을 도는 위성입니다. 불꽃 버튼을 누르면 할 일이 태양으로 날아가 집중 타이머가 시작되고, 실사 태양이 타오르는 집중 화면에서 단계를 체크하며 끝냅니다. 3D 행성계는 「우주」 탭에 있습니다.
 
-- 배포 주소: https://orbit-space-todo.vercel.app (Vercel) · https://songharry77ss-sketch.github.io/orbit-space-todo/ (GitHub Pages)
+- 배포 주소: https://orbit.craving.win (Cloudflare, 2026-12-22 Vercel 에서 옮김) · https://songharry77ss-sketch.github.io/orbit-space-todo/ (GitHub Pages)
 - 외부 라이브러리 없이 HTML · CSS · JavaScript 와 직접 만든 WebGL 3D 엔진으로 동작하고, 데이터는 브라우저(localStorage)에 저장됩니다.
 
 ## 테마 (2026-11)
@@ -83,9 +83,9 @@ Google Tasks 와 Microsoft To Do 에서 좋은 기능을 가져왔습니다: 나
 Google 로그인을 쓰려면 Google Cloud에서 무료 OAuth 클라이언트 ID를 하나 만들어야 합니다. 비밀 키가 아니라 공개해도 되는 값입니다.
 
 1. [Google Cloud 콘솔](https://console.cloud.google.com/)에서 프로젝트를 만들고(예: ORBIT), **API 및 서비스 → 라이브러리**에서 **Google Calendar API**를 사용 설정합니다.
-2. **Google 인증 플랫폼(OAuth 동의 화면)**에서 앱 이름 「ORBIT」, 지원 이메일을 넣고 대상은 **외부**로 고릅니다. 앱 홈페이지는 `https://orbit-space-todo.vercel.app`, 개인정보처리방침은 `https://orbit-space-todo.vercel.app/privacy.html`.
+2. **Google 인증 플랫폼(OAuth 동의 화면)**에서 앱 이름 「ORBIT」, 지원 이메일을 넣고 대상은 **외부**로 고릅니다. 앱 홈페이지는 `https://orbit.craving.win`, 개인정보처리방침은 `https://orbit.craving.win/privacy.html`.
 3. **데이터 액세스(범위)**에 `.../auth/calendar.app.created`, `.../auth/calendar.calendarlist.readonly`, `.../auth/calendar.events.freebusy`(민감하지 않음), `.../auth/calendar.events.readonly`(민감 · 선택) 를 추가합니다.
-4. **클라이언트 → 클라이언트 만들기 → 웹 애플리케이션**. **승인된 JavaScript 원본**에 `https://orbit-space-todo.vercel.app`, `https://songharry77ss-sketch.github.io`, `http://localhost:5173` 을 넣습니다(리디렉션 URI는 비워 둠).
+4. **클라이언트 → 클라이언트 만들기 → 웹 애플리케이션**. **승인된 JavaScript 원본**에 `https://orbit.craving.win`, `https://songharry77ss-sketch.github.io`, `http://localhost:5173` 을 넣습니다(리디렉션 URI는 비워 둠).
 5. 만들어진 클라이언트 ID(`…apps.googleusercontent.com`)를 `js/gcal.js` 맨 위 `GCAL_CLIENT_ID` 에 넣고 배포하면 모든 사용자에게 「Google 계정으로 연결」이 보입니다. 배포 전에 시험만 하려면 앱의 「캘린더 연동」 창에 붙여 넣어도 됩니다(그 브라우저에만 저장).
 6. 공개 범위: 앱이 **테스트** 상태면 **대상 → 테스트 사용자**에 넣은 계정(최대 100명)만 연결할 수 있고, 연결할 때 「확인되지 않은 앱」 안내가 나오면 **고급 → ORBIT(으)로 이동**을 누르면 됩니다. 누구나 경고 없이 쓰게 하려면 **앱 게시 → 인증 신청**을 하면 됩니다(캘린더 범위는 민감한 범위라 Google 검토가 필요합니다).
 
@@ -118,7 +118,7 @@ Mac 은 App Store 의 iPhone 앱을 Apple Silicon Mac 에서도 받을 수 있�
 | --- | --- |
 | 바로 열기 | `index.html` 더블클릭. 텍스처는 `js/textures-inline.js` 에서 읽어 오프라인으로도 동작합니다 |
 | 로컬 서버 | `python -m http.server 8080` 후 http://localhost:8080 |
-| 배포 | `main` 에 푸시하면 GitHub Pages 가 자동 배포합니다. Vercel(스토어 앱이 여는 주소)은 레포 폴더에서 `vercel --prod --yes` 로 배포합니다 |
+| 배포 | `main` 에 푸시하면 GitHub Pages 가 자동 배포합니다. Cloudflare(스토어 앱이 여는 주소 orbit.craving.win)는 레포 폴더에서 `npx wrangler deploy` 로 배포합니다. 설정은 `wrangler.jsonc`·`_headers`·`_redirects`, 올리지 않을 파일은 `.assetsignore` |
 
 ### 회귀 검사
 

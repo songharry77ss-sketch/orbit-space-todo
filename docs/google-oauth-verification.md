@@ -6,7 +6,7 @@
 
 이 문서가 필요한 경우는 두 가지입니다.
 
-1. **브랜드 인증**(동의 화면에 주소 대신 「ORBIT」 이름 표시): Google Search Console에서 `https://orbit-space-todo.vercel.app/` 소유 확인 → 24시간 뒤 Google 인증 플랫폼 → 브랜딩 → 문제 보기 → 「문제를 해결함」 → 계속.
+1. **브랜드 인증**(동의 화면에 주소 대신 「ORBIT」 이름 표시): Google Search Console에서 `https://orbit.craving.win/` 소유 확인 → 24시간 뒤 Google 인증 플랫폼 → 브랜딩 → 문제 보기 → 「문제를 해결함」 → 계속.
 2. **선택 기능 「내 구글 일정 함께 보기」**(`calendar.events.readonly`, 민감한 범위)를 경고 없이 쓰게 하려면: 데이터 액세스에 이 범위를 추가하고 인증 센터에서 검토를 신청합니다. 아래 값 · 문장 · 영상 대본을 씁니다.
 
 ## 신청서 값
@@ -14,11 +14,11 @@
 | 항목 | 값 |
 | --- | --- |
 | 앱 이름 | ORBIT |
-| 앱 홈페이지 | https://orbit-space-todo.vercel.app/about.html |
-| 개인정보처리방침 | https://orbit-space-todo.vercel.app/privacy.html |
-| 승인된 도메인 | orbit-space-todo.vercel.app (vercel.app 은 공개 접미사 목록에 있어 이 주소가 하나의 도메인으로 취급됨) |
-| 도메인 소유 확인 | Google Search Console → URL 접두어 `https://orbit-space-todo.vercel.app/` → HTML 태그 방식. 받은 `google-site-verification` 메타 태그를 index.html · about.html `<head>` 에 넣고 배포 |
-| 승인된 JavaScript 원본 | https://orbit-space-todo.vercel.app · https://songharry77ss-sketch.github.io · http://localhost:5173 |
+| 앱 홈페이지 | https://orbit.craving.win/about.html |
+| 개인정보처리방침 | https://orbit.craving.win/privacy.html |
+| 승인된 도메인 | craving.win |
+| 도메인 소유 확인 | Google Search Console → URL 접두어 `https://orbit.craving.win/` → HTML 태그 방식. 받은 `google-site-verification` 메타 태그를 index.html · about.html `<head>` 에 넣고 배포 |
+| 승인된 JavaScript 원본 | https://orbit.craving.win · https://songharry77ss-sketch.github.io · http://localhost:5173 |
 
 ## 범위별 사용 이유 (영어로 제출 · 일정 읽기 범위를 신청할 때)
 
@@ -38,7 +38,7 @@
 
 영어 자막이나 영어 설명이 있으면 좋습니다. 1~3분이면 충분합니다.
 
-1. https://orbit-space-todo.vercel.app/about.html 을 보여 주고 「ORBIT 열기」.
+1. https://orbit.craving.win/about.html 을 보여 주고 「ORBIT 열기」.
 2. 할 일 두세 개에 마감일을 넣는 장면.
 3. 캘린더 탭 → 「캘린더 연동」 → 「Google 계정으로 연결」. **Google 동의 화면이 나오면 주소창의 `client_id=…` 가 보이도록** 잠시 멈추고, 앱 이름 ORBIT과 요청 범위가 보이게 합니다.
 4. 허용 후 ORBIT 캘린더에 Google 일정(읽기 전용 칩)이 함께 보이는 장면 → events.readonly 사용.
