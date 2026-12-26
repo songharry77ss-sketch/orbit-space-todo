@@ -13,5 +13,12 @@
     "preview": {
       "distribution": "internal"
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6825160850"
+      }
+    }
   }
 }
